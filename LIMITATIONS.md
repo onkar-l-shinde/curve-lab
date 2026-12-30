@@ -31,3 +31,4 @@
 - On a free host, the first visit after a quiet period can take about a minute.
 
 Educational use only. Not investment advice.
+- The free host has a tenth of a processor. Large calculations take turns so the server stays within its memory, so they can take many seconds when several people use the site at once.

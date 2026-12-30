@@ -64,3 +64,32 @@ def test_simulation_and_early(client):
 def test_validation_page(client):
     v = ok(client.get("/api/validation"))
     assert v["par"]["pass"] and all(x["pass"] for x in v["numerical"]) and all(x["pass"] for x in v["quantlib"]["rows"])
+
+
+def test_heavy_calculations_take_turns(demos, monkeypatch):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from fastapi.testclient import TestClient
+
+    from backend.api import main
+    lock, now, most = threading.Lock(), [0], [0]
+    real = main.S.make_book
+
+    def slow(q):
+        with lock:
+            now[0] += 1
+            most[0] = max(most[0], now[0])
+        time.sleep(.15)
+        try:
+            return real(q)
+        finally:
+            with lock:
+                now[0] -= 1
+    monkeypatch.setattr(main.S, "make_book", slow)
+    body = {"holdings": demos["short"], "z": [1, 0, 0]}
+    # As a context manager the test client uses one event loop, like the real server.
+    with TestClient(main.app) as c, ThreadPoolExecutor(4) as ex:
+        codes = list(ex.map(lambda _: c.post("/api/factor-risk", json=body).status_code, range(4)))
+    assert codes == [200] * 4 and most[0] == 1

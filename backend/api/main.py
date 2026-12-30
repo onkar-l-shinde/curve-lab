@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.api import models as M
 from backend.api import service as S
-from backend.config import AUTO_REFRESH, KEY, LABELS, RATE_LIMIT_PER_MIN, REFRESH_HOURS, STATIC, VALIDATION_MODE
+from backend.config import AUTO_REFRESH, KEY, LABELS, RATE_LIMIT_PER_MIN, REFRESH_HOURS, STATIC, VALIDATION_MODE, MAX_HEAVY
 from backend.curves.engine import QUOTE_T
 from backend.datafeed.fed import policy
 from backend.datafeed.store import DataUnavailable, store
@@ -66,6 +66,10 @@ async def lifespan(app):
 app = FastAPI(title="Curve Lab API", version="1.0.0", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 _hits: dict[str, deque] = defaultdict(deque)
+# Large calculations take turns. Running several at once is no faster on one small CPU, and their
+# combined memory can exceed a 512 MB host.
+_turn = asyncio.Semaphore(MAX_HEAVY)
+HEAVY = ("/api/pca", "/api/forwards", "/api/curve/fit", "/api/download")
 
 
 @app.middleware("http")
@@ -83,7 +87,11 @@ async def guard(req: Request, call_next):
         if len(_hits) > 10000:
             for k in [k for k, v in _hits.items() if not v or v[-1] < now - 60]:
                 del _hits[k]
-    r = await call_next(req)
+    if (req.method == "POST" and req.url.path != "/api/bond") or req.url.path.startswith(HEAVY):
+        async with _turn:
+            r = await call_next(req)
+    else:
+        r = await call_next(req)
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["Referrer-Policy"] = "no-referrer"
     r.headers["X-Frame-Options"] = "DENY"

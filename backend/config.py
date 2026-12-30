@@ -9,6 +9,7 @@ STATIC = Path(os.getenv("CURVELAB_STATIC_DIR", ROOT / "frontend" / "out"))
 AUTO_REFRESH = os.getenv("CURVELAB_AUTO_REFRESH", "1") == "1"
 REFRESH_HOURS = float(os.getenv("CURVELAB_REFRESH_HOURS", "6"))
 RATE_LIMIT_PER_MIN = int(os.getenv("CURVELAB_RATE_LIMIT_PER_MIN", "240"))
+MAX_HEAVY = int(os.getenv("CURVELAB_MAX_HEAVY", "1"))  # large calculations allowed at the same time
 # "live" recomputes validation when data changes; "cached" serves the saved run (small servers).
 VALIDATION_MODE = os.getenv("CURVELAB_VALIDATION", "live")
 USER_AGENT = "Mozilla/5.0 (compatible; CurveLab-data-refresh)"
