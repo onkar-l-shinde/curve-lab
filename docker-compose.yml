@@ -1,0 +1,9 @@
+services:
+  curvelab:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      CURVELAB_AUTO_REFRESH: "1"
+    volumes: ["curvelab-data:/app/data"]
+volumes:
+  curvelab-data:

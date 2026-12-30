@@ -1,0 +1,55 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { group: ["test_pricing.py tests/test_curves_data.py tests/test_risk.py", "test_stress.py", "test_api.py"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt" }
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests/${{ matrix.group }}
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: frontend/out }
+  browser:
+    needs: frontend
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { browser: [chromium, firefox, webkit] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt" }
+      - run: pip install -r requirements-dev.txt && python -m playwright install --with-deps ${{ matrix.browser }}
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: frontend/out }
+      - name: Start server
+        run: |
+          CURVELAB_AUTO_REFRESH=0 CURVELAB_RATE_LIMIT_PER_MIN=5000 python -m uvicorn backend.api.main:app --port 8000 &
+          curl -s --retry 60 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/api/health
+      - run: python -m pytest -q -o addopts= tests/e2e
+        env: { CURVELAB_BROWSER: "${{ matrix.browser }}" }
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t curve-lab .
+      - name: Smoke test with the free-tier memory limit
+        run: |
+          docker run -d --name c -p 8000:8000 --memory 512m -e CURVELAB_AUTO_REFRESH=0 -e CURVELAB_VALIDATION=cached curve-lab
+          curl -s --retry 60 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/api/health
+          curl -fs http://127.0.0.1:8000/ | grep -q "Curve Lab"
+          docker stats --no-stream c

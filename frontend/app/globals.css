@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --bg: #f7f8fa; --surface: #ffffff; --sunken: #f1f4f8; --ink: #111827; --mute: #5b6b82; --line: #e2e8f0; --line2: #cbd5e1;
+  --accent: #1d4ed8; --on-accent: #ffffff; --tint: #eaf0fd; --pos: #087f5b; --neg: #b42318; --warn: #92500a; --warn-bg: #fdf4e3;
+  --s1: #1d4ed8; --s2: #c2570c; --s3: #0e9384; --s4: #9333ea;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #0b1120; --surface: #111827; --sunken: #0d1524; --ink: #f1f5f9; --mute: #94a3b8; --line: #273449; --line2: #3b4b66;
+  --accent: #60a5fa; --on-accent: #0b1120; --tint: #17253f; --pos: #34c796; --neg: #f58a7f; --warn: #f0b45c; --warn-bg: #2a2213;
+  --s1: #4f8fef; --s2: #d9730d; --s3: #12a594; --s4: #a66bef;
+  color-scheme: dark;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-sunken: var(--sunken); --color-ink: var(--ink); --color-mute: var(--mute);
+  --color-line: var(--line); --color-line2: var(--line2); --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-tint: var(--tint);
+  --color-pos: var(--pos); --color-neg: var(--neg); --color-warn: var(--warn); --color-warnbg: var(--warn-bg);
+  --font-sans: "Inter Variable", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+button, [role="button"], summary, select, label { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.t th { font-weight: 500; color: var(--mute); text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line2); white-space: nowrap; }
+table.t td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child, table.t .l { text-align: left; font-family: var(--font-sans); }
+table.t tbody tr:hover { background: var(--sunken); }
+input[type="range"] { accent-color: var(--accent); }
+.katex-display { overflow-x: auto; overflow-y: hidden; margin: 0.6em 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

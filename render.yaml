@@ -1,0 +1,11 @@
+# Render Blueprint: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: curve-lab
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - { key: CURVELAB_AUTO_REFRESH, value: "1" }
+      - { key: CURVELAB_VALIDATION, value: cached }

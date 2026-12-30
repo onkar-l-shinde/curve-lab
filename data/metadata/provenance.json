@@ -1,0 +1,132 @@
+{
+ "treasury_par": {
+  "source": "US Department of the Treasury, Daily Treasury Par Yield Curve Rates",
+  "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value={year}",
+  "retrieved_at": "2026-12-30T04:14:19+00:00",
+  "first": "1990-01-02",
+  "last": "2026-12-29",
+  "rows": 9253,
+  "units": "percent, bond-equivalent (semiannual)",
+  "quality": {
+   "rows_in": 9254,
+   "duplicate_dates_removed": 0,
+   "weekend_rows_removed": [],
+   "zero_placeholders_nulled": {},
+   "incomplete_rows_removed": [
+    "2010-10-11"
+   ],
+   "out_of_range_values_nulled": 0,
+   "daily_moves_over_100bp": [],
+   "gaps_over_5_days": [],
+   "rows_out": 9253,
+   "tenor_coverage": {
+    "1M": {
+     "first": "2001-07-31",
+     "last": "2026-12-29",
+     "n": 6354
+    },
+    "1.5M": {
+     "first": "2025-02-18",
+     "last": "2026-12-29",
+     "n": 466
+    },
+    "2M": {
+     "first": "2018-10-16",
+     "last": "2026-12-29",
+     "n": 2049
+    },
+    "3M": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9250
+    },
+    "4M": {
+     "first": "2022-10-19",
+     "last": "2026-12-29",
+     "n": 1047
+    },
+    "6M": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9253
+    },
+    "1Y": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9253
+    },
+    "2Y": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9253
+    },
+    "3Y": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9253
+    },
+    "5Y": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9253
+    },
+    "7Y": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9253
+    },
+    "10Y": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 9253
+    },
+    "20Y": {
+     "first": "1993-10-01",
+     "last": "2026-12-29",
+     "n": 8314
+    },
+    "30Y": {
+     "first": "1990-01-02",
+     "last": "2026-12-29",
+     "n": 8259
+    }
+   }
+  }
+ },
+ "fed_gsw": {
+  "source": "Federal Reserve Board, Gurkaynak-Sack-Wright nominal yield curve (FEDS 2006-28)",
+  "url": "https://www.federalreserve.gov/data/yield-curve-tables/feds200628.csv",
+  "retrieved_at": "2026-12-30T00:42:42+00:00",
+  "first": "1990-01-02",
+  "last": "2026-12-24",
+  "rows": 9231,
+  "units": "percent, continuously compounded zero-coupon"
+ },
+ "tnc_eom": {
+  "source": "US Treasury TNC yield curve, End of Month spot rates",
+  "url": "https://home.treasury.gov/system/files/226/tnceom_*",
+  "retrieved_at": "2026-12-30T00:35:19+00:00",
+  "first": "2003-01",
+  "last": "2026-11",
+  "rows": 287,
+  "units": "percent, semiannually compounded spot"
+ },
+ "tnc_avg": {
+  "source": "US Treasury TNC yield curve, Monthly Average spot rates",
+  "url": "https://home.treasury.gov/system/files/226/tnc_*",
+  "retrieved_at": "2026-12-30T00:35:20+00:00",
+  "first": "2003-01",
+  "last": "2026-11",
+  "rows": 287,
+  "units": "percent, semiannually compounded spot"
+ },
+ "fed_policy": {
+  "source": "Federal Reserve Board, target federal funds rate and FOMC calendar",
+  "url": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm",
+  "retrieved_at": "2026-12-30T05:12:08+00:00",
+  "first": "2003-06-25",
+  "last": "2026-12-10",
+  "rows": 61,
+  "units": "percent"
+ }
+}
