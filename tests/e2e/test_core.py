@@ -159,5 +159,6 @@ def test_fed(page):
     with page.expect_download() as d:
         page.get_by_role("button", name="Download CSV").click()
     assert "decision_date" in open(d.value.path(), encoding="utf-8-sig").readline()
+    page.wait_for_load_state("networkidle")  # leaving mid-load makes Firefox report cancelled scripts
     page.goto("/")
     page.get_by_text("Federal Reserve target rate").wait_for()

@@ -6,7 +6,7 @@ permissions: { contents: read }
 jobs:
   backend:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { group: ["test_pricing.py tests/test_curves_data.py tests/test_risk.py", "test_stress.py", "test_api.py"] } }
+    strategy: { fail-fast: false, matrix: { group: ["test_pricing.py tests/test_curves_data.py tests/test_risk.py", "test_stress.py", "test_api.py tests/test_fed.py"] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,7 +49,12 @@ jobs:
       - run: docker build -t curve-lab .
       - name: Smoke test with the free-tier memory limit
         run: |
-          docker run -d --name c -p 8000:8000 --memory 512m -e CURVELAB_AUTO_REFRESH=0 -e CURVELAB_VALIDATION=cached curve-lab
+          docker run -d --name curvelab -p 8000:8000 --memory 512m --memory-swap 512m -e CURVELAB_AUTO_REFRESH=1 -e CURVELAB_VALIDATION=cached curve-lab
           curl -s --retry 60 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/api/health
-          curl -fs http://127.0.0.1:8000/ | grep -q "Curve Lab"
-          docker stats --no-stream c
+          sleep 45  # let the startup data refresh run, as it does when hosted
+          for path in "" fed/ reverse/ api/health api/meta api/fed api/curve api/timeline api/validation; do
+            curl -fsS -o /dev/null -w "%{http_code} %{time_total}s /$path\n" "http://127.0.0.1:8000/$path"
+          done
+          docker stats --no-stream curvelab
+          docker logs curvelab 2>&1 | tail -20
+          test "$(docker inspect -f '{{.State.OOMKilled}} {{.State.Running}} {{.RestartCount}}' curvelab)" = "false true 0"
