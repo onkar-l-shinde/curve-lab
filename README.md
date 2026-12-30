@@ -6,7 +6,7 @@ Most bond calculators ask for a market move and return a loss. Curve Lab also wo
 
 ![Overview](docs/screenshots/overview.png)
 
-Live demo: not deployed yet. See [DEPLOYMENT.md](DEPLOYMENT.md).
+**Live site:** https://curve-lab-c9a7.onrender.com (free hosting, so the first visit can take about a minute)
 
 ## What it does
 
@@ -59,7 +59,7 @@ Next.js, React, TypeScript, Tailwind and ECharts, exported as static files and s
 
 ## Data
 
-US Treasury par yields and TNC spot rates; Federal Reserve GSW curve. See [DATA_SOURCES.md](DATA_SOURCES.md).
+US Treasury par yields and TNC spot rates; Federal Reserve GSW curve, target rate and meeting calendar. See [DATA_SOURCES.md](DATA_SOURCES.md).
 
 ## Limitations
 
@@ -68,3 +68,7 @@ End-of-day data, Treasury rate risk only, instant shocks, no liquidity or tax ef
 ## Possible next steps
 
 Actual auctioned securities from Fiscal Data, TIPS, Treasury futures hedging with cheapest-to-deliver, and regime-dependent covariance.
+
+## How it was made
+
+Built with AI assistance.
