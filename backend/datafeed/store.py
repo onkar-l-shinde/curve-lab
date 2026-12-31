@@ -28,10 +28,14 @@ class Store:
         self.load()
 
     def load(self):
-        f = PROCESSED / "par_yields.parquet"
-        if not f.exists():
+        f, z = PROCESSED / "par_yields.parquet", PROCESSED / "par_yields.npz"
+        if f.exists():
+            par = pd.read_parquet(f)
+        elif z.exists():  # the browser copy: same numbers, readable without the large parquet library
+            with np.load(z) as a:
+                par = pd.DataFrame(a["y"], pd.DatetimeIndex(a["dates"], name="date"), LABELS)
+        else:
             raise DataUnavailable("No validated Treasury dataset. Run: python -m backend.datafeed.ingest")
-        par = pd.read_parquet(f)
         curves = build(par[LABELS].to_numpy())
         opt = {n: pd.read_parquet(p) if (p := PROCESSED / f"{n}.parquet").exists() else None
                for n in ("gsw_zero", "tnc_eom", "tnc_avg")}

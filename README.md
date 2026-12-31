@@ -55,7 +55,7 @@ Data through 2026-12-29. Full tables and caveats are in [VALIDATION.md](VALIDATI
 
 ## Stack
 
-Next.js, React, TypeScript, Tailwind and ECharts, exported as static files and served by a FastAPI process that also runs the engine (NumPy, SciPy, pandas, statsmodels, CVXPY). Data is Parquet. Reasons are in [ARCHITECTURE.md](ARCHITECTURE.md).
+Next.js, React, TypeScript, Tailwind and ECharts, exported as static files. The engine is Python (NumPy, SciPy, pandas, statsmodels, CVXPY). On the hosted site it runs in the visitor's browser through Pyodide, so there is no server and portfolios stay on the device; locally, FastAPI serves it. Data is Parquet. Reasons are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Data
 

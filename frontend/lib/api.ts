@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { answer, EngineError } from "./engine";
+import { BROWSER } from "./mode";
 
 export class ApiError extends Error {}
 export async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -9,13 +11,14 @@ export async function call<T>(path: string, body?: unknown, signal?: AbortSignal
 export async function raw(path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   let r: Response;
   try {
-    r = await fetch(`/api/${path}`, body === undefined ? { signal } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+    r = BROWSER ? await answer(path, body, signal) : await fetch(`/api/${path}`, body === undefined ? { signal } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new ApiError("The calculation server could not be reached. Check your connection and try again.");
+    if (e instanceof EngineError) throw new ApiError(e.message);
+    throw new ApiError(`${BROWSER ? "The site" : "The calculation server"} could not be reached. Check your connection and try again.`);
   }
   if (!r.ok) {
-    let msg = `The server returned an error (${r.status}).`;
+    let msg = `The calculation returned an error (${r.status}).`;
     try {
       const d = (await r.json()).detail;
       msg = typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => `${x.loc.slice(1).join(" ")}: ${x.msg}`).join("; ") : msg;

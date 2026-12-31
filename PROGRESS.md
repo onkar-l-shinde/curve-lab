@@ -8,7 +8,7 @@
 - Container and CI files are written but have never run: Docker was not available.
 
 ## Decisions worth remembering
-- FastAPI serves the static site, so there is one service to host.
+- The hosted site is plain files; the Python engine runs in the visitor's browser. FastAPI serves the same code locally.
 - No database: no user data is stored.
 - FRED was left out because of its redistribution terms.
 - Key-rate bump is 0.1 bp to keep interpolation curvature out of the sum check.

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.optimize import brentq, minimize
-from scipy.stats import norm
+from scipy.special import ndtr
 
 from backend.config import KEY, KEY_T
 from backend.portfolios.book import Book
@@ -236,7 +236,7 @@ def run(st, book: Book, L: float, horizon: int, end: int, years: float | None, m
            "definition": "This is the smallest move, measured against how yields have moved together historically, that reaches the loss."}
     if d is not None:
         row |= describe(book, d, S, L)
-        row["gaussian_tail"] = float(norm.sf(row["distance"]))
+        row["gaussian_tail"] = float(ndtr(-row["distance"]))
     else:
         row["max_loss_in_limits"] = max(r["max_loss_in_limits"] for r in scen)
     scen.append(row)

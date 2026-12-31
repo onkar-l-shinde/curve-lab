@@ -9,7 +9,9 @@ One process, one origin, one container.
 
 | Decision | Reason |
 |---|---|
-| FastAPI serves the static Next.js export | A single free service, no cross-origin setup, no second runtime. Nothing here needs server-side rendering |
+| The hosted copy has no server: the same Python engine runs in the visitor's browser (Pyodide, in a worker) | Portfolios never leave the device, nothing sleeps, and any file host will do. The cost is a 36 MB download the first time a visitor uses their own numbers |
+| Market pages and example portfolios load ready-made answers | They open at once, and work on devices that cannot run the engine |
+| Locally, FastAPI serves the same pages and calls the same functions (`backend/api/calc.py`) | Quick to develop against, and the reference that the browser engine is tested against |
 | All finance in Python, none in the browser | One engine for every page, both display modes, the PDF and the tests |
 | Curves vectorised over dates and scenarios | About 8,000 historical windows are fully repriced in roughly 0.2 s, so linear approximations are unnecessary |
 | Parquet and pandas, no DuckDB or PostgreSQL | About 9,000 rows by 14 columns fit in memory; there is no user data to store |

@@ -4,10 +4,20 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { call, raw, useApi } from "@/lib/api";
 import { download, holdingsCsv } from "@/lib/csv";
+import { useEngine } from "@/lib/engine";
+import { BROWSER } from "@/lib/mode";
 import { day } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import type { Meta, PortfolioRes } from "@/lib/types";
 import { Btn, Seg } from "./ui";
+
+/** The first calculation with a visitor's own numbers downloads the engine; say so instead of looking stuck. */
+function Loading() {
+  const { got, total } = useEngine();
+  if (!total) return null;
+  const p = Math.min(99, Math.round((got / total) * 100));
+  return <div role="progressbar" aria-label="Getting the calculator ready" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100} className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-sm rounded border border-line2 bg-surface px-4 py-3 text-[13px] shadow-lg"><b className="font-medium">Getting the calculator ready: {p}%</b><p className="text-xs text-mute">{Math.round(total / 1e6)} MB, usually needed only once. It runs on your device, so your numbers stay here.</p><div className="mt-2 h-1 rounded bg-sunken"><div className="h-1 rounded bg-accent" style={{ width: `${p}%` }} /></div></div>;
+}
 
 const NAV = [["/", "Overview"], ["/curves/", "Yield Curves"], ["/fed/", "Fed Policy"], ["/bond/", "Bond Pricer"], ["/portfolio/", "Portfolio Lab"], ["/reverse/", "Reverse Stress Test"], ["/history/", "Historical Simulator"], ["/attribution/", "Risk Attribution"], ["/hedging/", "Hedging & Optimization"], ["/forwards/", "Forward Rate Research"], ["/validation/", "Check the Math"], ["/methodology/", "Methodology"]] as const;
 
@@ -64,7 +74,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <Logo />
           <div className="ml-4 hidden items-center gap-2 text-xs text-mute md:flex" title={m?.retrieved_at ? `Retrieved ${m.retrieved_at.replace("T", " ").replace("+00:00", " UTC")}` : undefined}>
             <span aria-hidden className={`size-2 ${warn ? "rotate-45 bg-warn" : "rounded-full bg-pos"}`} />
-            {error ? "Data server unreachable" : m ? <span>Treasury close, <b className="font-medium text-ink">{day(m.last)}</b> · {m.refresh_error ? "refresh failed, showing saved data" : m.stale ? `${m.age_days} days old` : "up to date"}</span> : "Loading data status"}
+            {error ? "Data unavailable" : m ? <span>Treasury close, <b className="font-medium text-ink">{day(m.last)}</b> · {m.refresh_error ? "refresh failed, showing saved data" : m.stale ? `${m.age_days} days old` : "up to date"}</span> : "Loading data status"}
           </div>
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden sm:block"><Seg label="Detail level" value={app.mode} onChange={app.setMode} options={[["standard", "Standard"], ["advanced", "Advanced"]]} /></div>
@@ -85,11 +95,12 @@ export default function Shell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-col">
           <main id="main" className="min-w-0 flex-1">{children}</main>
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line px-4 py-4 text-xs text-mute lg:px-6">
-            <p className="max-w-[80ch]">Educational analytics based on end-of-day government data. Not investment advice. Portfolios are sent to the server only to be calculated and are not stored there.</p>
+            <p className="max-w-[80ch]">Educational analytics based on end-of-day government data. Not investment advice. {BROWSER ? "Calculations run in your browser. Your portfolio is not sent anywhere." : "Portfolios are sent to the server only to be calculated and are not stored there."}</p>
             <Btn small onClick={() => { app.wipe(); }}>Delete my data</Btn>
           </footer>
         </div>
       </div>
+      <Loading />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { Page, Panel, Status, Table, Tex, useAdv } from "@/components/ui";
 import { useApi } from "@/lib/api";
+import { BROWSER } from "@/lib/mode";
 import { day } from "@/lib/format";
 import { TERMS } from "@/lib/glossary";
 import type { Meta } from "@/lib/types";
@@ -27,7 +28,7 @@ export default function Methodology() {
       {adv && m?.coverage && <Panel title="Published maturities" flush sub="Missing values stay missing. Nothing is filled in the stored data."><Table head={["Maturity", "First", "Last", "Observations"]} rows={Object.entries(m.coverage).map(([k, v]) => [k, day(v.first), day(v.last), v.n.toLocaleString("en-US")])} /></Panel>}
       <div id="glossary" className="scroll-mt-16"><Panel title="Glossary"><dl className="grid gap-x-8 gap-y-5 md:grid-cols-2">{Object.values(TERMS).sort((a, b) => a.name.localeCompare(b.name)).map((t) => <div key={t.name} className="min-w-0"><dt className="font-semibold">{t.name}</dt><dd className="text-[13.5px]">{t.plain}<Tex block>{t.tex}</Tex></dd></div>)}</dl></Panel></div>
       <Panel title="References"><ul className="space-y-1.5 text-[13px]">{REFS.map(([t, u]) => <li key={t}>{u ? <a className="text-accent underline" href={u} target="_blank" rel="noreferrer">{t}</a> : t}</li>)}</ul></Panel>
-      <Panel title="Privacy"><p className="max-w-[80ch] text-[13.5px]">No account, tracking or advertising. Holdings are kept in memory in your browser, and saved there only if you choose to. They are sent to the server for each calculation, then discarded: request contents are not written to disk or logs. &quot;Delete my data&quot; at the foot of every page clears the browser copy.</p></Panel>
+      <Panel title="Privacy"><p className="max-w-[80ch] text-[13.5px]">No account, tracking or advertising. Holdings are kept in memory in your browser, and saved there only if you choose to. {BROWSER ? "Every calculation runs on your own device: this site has no calculation server and no database, and your holdings are not sent anywhere. As with any website, the hosting company can see ordinary visit details such as your IP address." : "They are sent to the server for each calculation, then discarded: request contents are not written to disk or logs."} &quot;Delete my data&quot; at the foot of every page clears the browser copy.</p></Panel>
     </Page>
   );
 }

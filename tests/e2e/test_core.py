@@ -151,7 +151,8 @@ def test_chart_exports_and_table(page):
 
 def test_fed(page):
     page.goto("/fed/")
-    r = page.request.get("/api/fed").json()
+    ix = page.request.get("/api/index.json")  # present only in the hosted copy
+    r = page.request.get("/api/" + (ix.json()["files"]["fed"] if ix.ok else "fed")).json()
     page.get_by_text("target rate is").wait_for()
     text = page.locator("main").inner_text()
     assert f"{r['current']['low']:.2f}% to {r['current']['high']:.2f}%" in text

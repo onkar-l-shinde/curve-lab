@@ -27,11 +27,11 @@ def browser():
 def _open(browser, **kw):
     ctx = browser.new_context(base_url=URL, accept_downloads=True, **kw)
     page = ctx.new_page()
-    page.set_default_timeout(20000)
+    page.set_default_timeout(90000 if os.getenv("CURVELAB_STATIC_SITE") else 20000)  # the hosted copy starts its engine in the browser
     page.problems = []
-    # Not faults: requests the page cancels itself when an input changes, and Firefox's own notices (2152398850 is its code for a cancelled load).
+    # Not faults: requests the page cancels itself when an input changes, and Firefox's own notices (2152398850 is its code for a cancelled load, try_table a remark about the Python runtime's build).
     cancelled = ("ERR_ABORTED", "NS_BINDING_ABORTED", "Load request cancelled")
-    page.on("console", lambda m: page.problems.append(f"console: {m.text}") if m.type in ("error", "warning") and "MathML" not in m.text and "accentunder" not in m.text and "microtasks" not in m.text and "2152398850" not in m.text else None)
+    page.on("console", lambda m: page.problems.append(f"console: {m.text}") if m.type in ("error", "warning") and "MathML" not in m.text and "accentunder" not in m.text and "microtasks" not in m.text and "2152398850" not in m.text and "try_table" not in m.text else None)
     page.on("pageerror", lambda e: page.problems.append(f"exception: {e}"))
     page.on("requestfailed", lambda r: page.problems.append(f"failed: {r.url} {r.failure}") if not any(x in (r.failure or "") for x in cancelled) else None)
     page.on("response", lambda r: page.problems.append(f"{r.status}: {r.url}") if r.status >= 400 else None)

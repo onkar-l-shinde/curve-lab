@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.special import ndtr
 
 SPECS = {"1y1y": (1, 1), "2y1y": (2, 1), "5y5y": (5, 5)}  # (start, tenor) in years
 
@@ -57,7 +57,7 @@ def analyse(st, spec: str) -> dict:
             "bias_test": {"mean": float(bias.params.iloc[0]), "se": float(bias.bse.iloc[0]), "p": float(bias.pvalues.iloc[0])},
             "mz": {"alpha": float(mz.params.iloc[0]), "beta": float(mz.params.iloc[1]), "se_alpha": float(mz.bse.iloc[0]), "se_beta": float(mz.bse.iloc[1]),
                    "r2": float(mz.rsquared), "joint_p": float(joint.pvalue), "hac_lags": lag},
-            "dm": {"mean_loss_diff": float(dm.params.iloc[0]), "stat": float(dm.tvalues.iloc[0]), "p": float(2 * norm.sf(abs(dm.tvalues.iloc[0])))},
+            "dm": {"mean_loss_diff": float(dm.params.iloc[0]), "stat": float(dm.tvalues.iloc[0]), "p": float(2 * ndtr(-abs(dm.tvalues.iloc[0])))},
             "oos": {"n": len(o), "mz": rm(o[:, 0]), "forward": rm(o[:, 1]), "no_change": rm(o[:, 2])} if len(o) > 24 else None, "by_decade": dec,
             "hist": {"counts": cnt.tolist(), "edges": edges.tolist()},
             "series": {"dates": [str(i) for i in df.index], **{k: [None if np.isnan(v) else round(float(v), 4) for v in df[k]] for k in ("forward", "spot", "realized")},

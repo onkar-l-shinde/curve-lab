@@ -28,7 +28,7 @@
 
 **Operations**
 - Rate limiting is per process and held in memory.
-- On a free host, the first visit after a quiet period can take about a minute.
+- The first calculation with your own numbers downloads about 36 MB and then takes a while to start (15 to 25 seconds on the development laptop, not counting the download). Old phones may not have enough memory; the market pages and example portfolios still work there.
+- The hosted copy uses slightly different library versions from the local one, because it is limited to those built for browsers. A test compares both on 21 calculations before each publish.
 
 Educational use only. Not investment advice.
-- The free host has a tenth of a processor. Large calculations take turns so the server stays within its memory, so they can take many seconds when several people use the site at once.

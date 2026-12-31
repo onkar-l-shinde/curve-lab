@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TERMS } from "@/lib/glossary";
 import { useApp } from "@/lib/store";
+import { useEngine } from "@/lib/engine";
 
 export const Tex = ({ children, block }: { children: string; block?: boolean }) => (
   <span dangerouslySetInnerHTML={{ __html: katex.renderToString(children, { displayMode: block, throwOnError: false }) }} />
@@ -129,8 +130,9 @@ export const Badge = ({ children, kind = "mute" }: { children: ReactNode; kind?:
 export const Pass = ({ ok }: { ok: boolean }) => <Badge kind={ok ? "ok" : "bad"}>{ok ? "✓ Pass" : "✕ Fail"}</Badge>;
 
 export function Status({ loading, error, retry, what = "Calculating" }: { loading: boolean; error?: string; retry?: () => void; what?: string }) {
+  const { got, total } = useEngine();
   if (error) return <Note kind="error">{error}{retry && <> <button className="text-accent underline" onClick={retry}>Try again</button></>}</Note>;
-  return loading ? <div role="status" className="flex items-center gap-2 text-[13px] text-mute"><span className="size-3.5 animate-spin rounded-full border-2 border-line2 border-t-accent" />{what}…</div> : null;
+  return loading ? <div role="status" className="flex items-center gap-2 text-[13px] text-mute"><span className="size-3.5 animate-spin rounded-full border-2 border-line2 border-t-accent" />{total ? `Getting the calculator ready (${Math.min(99, Math.round((got / total) * 100))}% of ${Math.round(total / 1e6)} MB)…` : `${what}…`}</div> : null;
 }
 export const Table = ({ head, rows, foot }: { head: ReactNode[]; rows: ReactNode[][]; foot?: ReactNode[] }) => (
   <div className="overflow-x-auto"><table className="t"><thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>

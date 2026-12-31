@@ -9,3 +9,5 @@ frontend/next-env.d.ts
 *.tsbuildinfo
 .env
 *.tmp
+site/
+frontend/out-browser/
