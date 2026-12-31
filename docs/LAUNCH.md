@@ -1,6 +1,6 @@
 # Launch material
 
-Every figure comes from the app on data through 2026-12-29. Recompute them with `python -m scripts.case_studies`; they will change as new data arrives. Replace `[link]` once the site is public, and post only what you can explain in your own words.
+Every figure comes from the app on data through 2026-12-29. Recompute them with `python -m scripts.case_studies`; they will change as new data arrives. Post only what you can explain in your own words.
 
 ## LinkedIn post
 
@@ -19,7 +19,7 @@ Every figure comes from the app on data through 2026-12-29. Recompute them with 
 >
 > No login. No API key. Code and limitations are open.
 >
-> [link]
+> https://curve-lab.app
 >
 > What would you want to see it break on?
 
@@ -37,7 +37,7 @@ Attach `docs/screenshots/research-graphic.png` or `reverse.png`.
 >
 > The debugging lesson: key-rate DV01s missed the parallel DV01 by 6e-4. The error shrank with the bump squared, so it was interpolation curvature, not a bug. I made the bump smaller and left the tolerance alone.
 >
-> Code, maths and validation: [link]
+> Try it: https://curve-lab.app. Code, maths and validation: https://github.com/onkar-l-shinde/curve-lab
 
 ## Post for a general audience
 
@@ -47,7 +47,7 @@ Attach `docs/screenshots/research-graphic.png` or `reverse.png`.
 >
 > I tested it. Take a 30-year Treasury bought today and sold after two years. Using every two-year change in rates since 1990, it would have returned less than you paid 15% of the time. The worst case turned $100,000 into $77,645, coupons included. A two-year Treasury held to maturity had no such risk.
 >
-> History is not a forecast, and those periods overlap a lot. But the trade-off is real, and you can try your own numbers: [link]
+> History is not a forecast, and those periods overlap a lot. But the trade-off is real, and you can try your own numbers: https://curve-lab.app
 
 ## 60-second demo script
 
@@ -55,7 +55,7 @@ Attach `docs/screenshots/research-graphic.png` or `reverse.png`.
 |---|---|---|
 | 0-8 s | Overview | "Most tools ask what happens if rates move. This one asks what it would take to lose a given amount." |
 | 8-20 s | Choose the long-duration demo, enter $10,000, Calculate | "This hypothetical portfolio is worth about $100,000. A rise of 87 basis points everywhere loses ten thousand." |
-| 20-35 s | Open every scenario; select Minimum statistical distance | "Curves rarely move in parallel. This is the least unusual combination of moves that causes the same loss, given how yields have moved together." |
+| 20-35 s | Open every scenario; select Least unusual combination | "Curves rarely move in parallel. This is the least unusual combination of moves that causes the same loss, given how yields have moved together." |
 | 35-45 s | Historical matches; Replay | "Since 1990, two 20-day windows would have done it. I can replay either one, day by day." |
 | 45-54 s | Check the Math | "The bond maths matches QuantLib. The curve is compared with the Federal Reserve's, and the differences are shown." |
 | 54-60 s | Overview with address | "Free, no login. The link is below." |

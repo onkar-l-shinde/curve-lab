@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t curve-lab .
-      - name: Smoke test with the free-tier memory limit
+      - name: Smoke test with a 512 MB memory limit
         run: |
           docker run -d --name curvelab -p 8000:8000 --memory 512m --memory-swap 512m -e CURVELAB_AUTO_REFRESH=1 -e CURVELAB_VALIDATION=cached curve-lab
           curl -s --retry 60 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/api/health

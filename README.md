@@ -6,7 +6,7 @@ Most bond calculators ask for a market move and return a loss. Curve Lab also wo
 
 ![Overview](docs/screenshots/overview.png)
 
-**Live site:** https://curve-lab-c9a7.onrender.com (free hosting, so the first visit can take about a minute)
+**Live site:** https://curve-lab.app
 
 ## What it does
 

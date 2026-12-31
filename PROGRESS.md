@@ -1,11 +1,12 @@
 # Progress
 
-**2026-12-29. Working locally, tested, not deployed.** What remains is in [TASKS.md](TASKS.md).
+**2026-12-31. Live at https://curve-lab.app.** What remains is in [TASKS.md](TASKS.md).
 
 ## State
-- Twelve pages running on one Python engine and official data through 2026-12-29.
+- Twelve pages running on one Python engine and official data, refreshed on weekdays.
 - All backend, frontend and browser tests pass (counts in [VALIDATION.md](VALIDATION.md)).
-- Container and CI files are written but have never run: Docker was not available.
+- Published on GitHub Pages. GitHub builds, tests and publishes the site after every push and data refresh.
+- The container is optional. CI builds it and starts it with a 512 MB memory limit.
 
 ## Decisions worth remembering
 - The hosted site is plain files; the Python engine runs in the visitor's browser. FastAPI serves the same code locally.
