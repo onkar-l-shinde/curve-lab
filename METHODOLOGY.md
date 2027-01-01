@@ -27,6 +27,8 @@ A supplied market price fixes each bond's Z-spread, which is then constant in sc
 - VaR and expected shortfall are quantiles and tail means of full-repricing losses under past h-day yield changes.
 
 ## 5. Reverse stress testing
+**The loss L.** It starts at 5% of the portfolio's value, a round number to begin with and not a forecast. Any percentage or dollar amount can be entered instead. A percentage is turned into whole dollars (cents below $100) before solving.
+
 **Shapes.** Parallel; twist τ(T), with −1 at 3M, 0 at 5Y and +1 at 30Y, linear in log maturity on each side; flattening −τ; belly 1−|τ|. For each, the smallest k ≥ 0 with loss(k·s) = L is bracketed on a 160-step grid, then solved with Brent's method.
 
 **Minimum statistical distance.** min ΔY′Σ⁻¹ΔY subject to V(Y+ΔY) − V(Y) ≤ −L and per-maturity limits. With Σ = CC′ and ΔY = Cx the objective is |x|². SLSQP runs from a linear solution and from each feasible shape, with gradients by repricing. The converged run with the smallest distance is used and then rescaled so the loss matches exactly; the distance shown is the one after rescaling, and both are listed in the solver diagnostics. For long-only bonds V is close to convex in yields (interpolation adds small departures), so the set of moves with V ≤ V₀ − L is close to convex and the minimum should be unique. Multiple starts check this in practice.

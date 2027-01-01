@@ -72,16 +72,18 @@ export function Field({ label, hint, children, term }: { label: string; hint?: R
 }
 export function Num({ label, value, onChange, unit, hint, optional, term, min, max }: { label: string; value: number | null | undefined; onChange: (v: number | null) => void; unit?: string; hint?: ReactNode; optional?: boolean; term?: string; min?: number; max?: number }) {
   const [s, set] = useState(value?.toString() ?? "");
-  const last = useRef(value);
-  useEffect(() => { if (value !== last.current) { set(value === null || value === undefined ? "" : String(value)); last.current = value; } }, [value]);
+  // `prop` is the value last given by the page, `out` the one last typed. A change that was not typed here replaces the text in the same
+  // paint: an effect would leave the old number in the box for a moment, and a fast typist would add to it.
+  const [m, mark] = useState({ prop: value, out: value });
+  if (!Object.is(value, m.prop)) { mark({ prop: value, out: value }); if (!Object.is(value, m.out)) set(value === null || value === undefined ? "" : String(value)); }
   const n = Number(s.replace(/[,$%\s]/g, ""));
-  const bad = s.trim() === "" ? !optional : !Number.isFinite(n) || (min !== undefined && n < min) || (max !== undefined && n > max);
+  const bad = s.trim() === "" ? !optional && value !== null && value !== undefined : !Number.isFinite(n) || (min !== undefined && n < min) || (max !== undefined && n > max);
   return (
     <Field label={label + (optional ? " (optional)" : "")} hint={bad && s.trim() !== "" ? <span className="text-neg">Enter a number{min !== undefined && max !== undefined ? ` from ${min} to ${max}` : min !== undefined ? ` of at least ${min}` : ""}</span> : hint} term={term}>
       {(id) => (
         <div className="relative">
           <input id={id} inputMode="decimal" autoComplete="off" value={s} aria-invalid={bad} className={`${box} font-mono ${unit ? "pr-10" : ""} ${bad ? "border-neg" : ""}`}
-            onChange={(e) => { const t = e.target.value; set(t); const v = Number(t.replace(/[,$%\s]/g, "")); const out = t.trim() === "" ? null : v; if (out === null ? optional : Number.isFinite(v) && (min === undefined || v >= min) && (max === undefined || v <= max)) { last.current = out; onChange(out); } }} />
+            onChange={(e) => { const t = e.target.value; set(t); const v = Number(t.replace(/[,$%\s]/g, "")); const out = t.trim() === "" ? null : v; if (out === null ? optional : Number.isFinite(v) && (min === undefined || v >= min) && (max === undefined || v <= max)) { mark((x) => ({ ...x, out })); onChange(out); } }} />
           {unit && <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-mute">{unit}</span>}
         </div>
       )}

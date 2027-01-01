@@ -8,6 +8,7 @@ import { useEngine, warmUp } from "@/lib/engine";
 import { facts, saveCsv } from "@/lib/exports";
 import { BROWSER } from "@/lib/mode";
 import { day, pct, usd } from "@/lib/format";
+import { inDollars, isStart } from "@/lib/loss";
 import { stressBody, useApp } from "@/lib/store";
 import type { Meta, PortfolioRes } from "@/lib/types";
 import { Btn, Seg } from "./ui";
@@ -42,7 +43,7 @@ function Logo() {
 }
 
 function Export() {
-  const app = useApp(), { holdings, name, demo, target } = app;
+  const app = useApp(), { holdings, name, demo, loss } = app;
   const [half, setHalf] = useState<number | null>(null), [msg, set] = useState(""), ref = useRef<HTMLDetailsElement>(null);
   const run = async (f: () => Promise<void>) => { set("Preparing file…"); try { await f(); set(""); if (ref.current) ref.current.open = false; } catch (e) { set((e as Error).message); } };
   // Safari does not focus a clicked button, so losing focus to nothing must not close the menu.
@@ -56,12 +57,13 @@ function Export() {
   const none = !holdings.length;
   const as = demo ? `${name} (demonstration)` : name;
   // A question about one portfolio or loss must not be answered for another.
-  useEffect(() => { setHalf(null); set(""); }, [holdings, target]);
+  useEffect(() => { setHalf(null); set(""); }, [holdings, loss]);
   /** The report tests the loss entered on the site. If that loss is impossible, ask; never replace it silently. */
   const pdf = (approved?: number) => run(async () => {
     setHalf(null);
-    if (!approved) { const v = (await call<PortfolioRes>("portfolio", { holdings })).value; if (!(target > 0 && target < v)) { setHalf(v); throw new Error(""); } }
-    download("curvelab-risk-report.pdf", await (await raw("report.pdf", { ...stressBody({ ...app, target: approved ?? target }), name: as.slice(0, 80), target_source: approved ? "half" : "entered" })).blob());
+    let target = approved;
+    if (target === undefined) { const v = (await call<PortfolioRes>("portfolio", { holdings })).value; target = inDollars(loss, v)!; if (!(target > 0 && target < v)) { setHalf(v); throw new Error(""); } }
+    download("curvelab-risk-report.pdf", await (await raw("report.pdf", { ...stressBody(app, target), name: as.slice(0, 80), target_source: approved ? "half" : isStart(loss) ? "start" : "entered" })).blob());
   });
   return (
     <details ref={ref} className="relative" onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
@@ -69,7 +71,7 @@ function Export() {
       <div className="absolute right-0 z-40 mt-1 w-72 rounded border border-line2 bg-surface py-1 shadow-lg">
         <button type="button" className={item} disabled={none} onClick={() => pdf()}>Portfolio risk report (PDF)</button>
         {half !== null && <div role="alert" className="mx-3 my-1.5 space-y-2 rounded border border-warn/40 bg-warnbg p-2.5 text-xs">
-          <p>Your loss to test, <b>{usd(target)}</b>, is {pct(target / half, 0)} of this portfolio&apos;s value of {usd(half)}. A loss must be below the value, so it cannot be used in the report.</p>
+          <p>Your loss to test, <b>{usd(inDollars(loss, half))}</b>, is {pct(inDollars(loss, half)! / half, 0)} of this portfolio&apos;s value of {usd(half)}. A loss must be below the value, so it cannot be used in the report.</p>
           <div className="flex flex-col items-start gap-1.5"><Btn small onClick={() => pdf(Math.round(half * 50) / 100)}>Use half the portfolio, {usd(half / 2)}</Btn><Link href="/reverse/" className="text-accent underline" onClick={() => { if (ref.current) ref.current.open = false; }}>Change the loss to test</Link></div></div>}
         <button type="button" className={item} disabled={none} onClick={() => saveCsv("curvelab-portfolio.csv", "Holdings", holdingRows(holdings), { portfolio: as, valuation: "Holdings as entered; no calculated values", units: "FaceValue in US dollars of principal; CouponRate in percent a year; prices per 100 of face value; ZSpread in basis points" })}>Holdings (CSV)</button>
         <button type="button" className={item} onClick={() => run(async () => download("curvelab-treasury-par-yields.csv", await (await raw("download/par-yields.csv")).blob()))}>Treasury par yields since 1990 (CSV)</button>

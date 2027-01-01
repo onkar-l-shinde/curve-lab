@@ -114,7 +114,8 @@ def build_pdf(bk, p: dict, r: dict, q) -> bytes:
     rows = [["Scenario", "Feasible", "10Y move", "30Y move", "Modelled loss", "Distance"]]
     for x in r["scenarios"]:
         rows.append([x["name"], "Yes", *(f"{x['shock_bp'][KEY.index(t)]:+.{digits(x['shock_bp'][KEY.index(t)])}f} bp" for t in ("10Y", "30Y")), usd(x["loss"]), f"{x['distance']:.2f}"] if x["feasible"] else [x["name"], "No", "-", "-", f"max {usd(x.get('max_loss_in_limits'))}", "-"])
-    source = "This is half of the portfolio's value, chosen when the report was made because the loss entered was not below the portfolio's value." if q.target_source == "half" else "This is the loss entered on the site."
+    source = {"half": "This is half of the portfolio's value, chosen when the report was made because the loss entered was not below the portfolio's value.",
+              "start": "This is the loss the site starts with, a round number and not a forecast.", "entered": "This is the loss entered on the site."}[q.target_source]
     window = "all available data" if q.window_years is None else f"the last {q.window_years:g} year{'s' if q.window_years != 1 else ''}"
     settings = (f"Target loss: {usd(r['target_loss'], 2)}, {share(r['target_pct'])} of value. {source} Horizon: {r['horizon']} trading days. Yield behaviour learned from {window}. "
                 f"Largest move at any maturity: {q.max_move:,.0f} bp. Negative yields {'allowed' if q.allow_negative else 'not allowed'}." + (f" History used from {q.hist_start}." if q.hist_start else ""))

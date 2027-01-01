@@ -2,6 +2,7 @@
 import re
 
 import pytest
+from playwright.sync_api import expect
 
 from .conftest import advanced
 from .test_core import NAV
@@ -204,6 +205,60 @@ def test_pdf_never_swaps_the_loss_target(page):
     assert open(d.value.path(), "rb").read(5) == b"%PDF-"
 
 
+def test_loss_starts_at_five_percent_and_keeps_what_is_typed(page):
+    money = lambda t: float(t.replace("$", "").replace(",", ""))
+    box, calc = page.get_by_label("Loss to test"), page.get_by_role("button", name="Calculate", exact=True)
+    pick = lambda name: page.locator("main label", has_text="Portfolio").locator("select").select_option(label=f"{name} (demo)")
+
+    def asked():
+        """Loss asked for and value of the portfolio, from the settled page."""
+        page.get_by_text("Has anything like this happened?").wait_for()
+        page.locator("[data-stale]").first.wait_for(state="detached")
+        loss = money(re.search(r"Requested (\$[\d,.]+)", page.get_by_text("Requested $").inner_text())[1])
+        return loss, loss + money(re.search(r"leaving (\$[\d,]+)", page.locator("[aria-label=Answer]").inner_text())[1])
+
+    page.goto("/")
+    page.get_by_text("Example answer").wait_for()
+    assert box.input_value() == "5"
+    page.goto("/reverse/")
+    page.get_by_role("button", name="Long-Duration Treasury Portfolio").click()
+    loss, value = asked()
+    assert box.input_value() == "5" and abs(loss / value - .05) < 1e-4
+    page.get_by_role("button", name="Dollars", exact=True).click()
+    expect(box).to_have_value(f"{loss:.0f}")
+    assert page.get_by_text("Settings changed").count() == 0
+    for _ in range(25):  # the box changes together with the unit: what is typed next must replace the number, not join it
+        page.get_by_role("button", name="Percent", exact=True).click()
+        box.fill("12")
+        assert box.input_value() == "12"
+        page.get_by_role("button", name="Dollars", exact=True).click()
+        box.fill("700")
+        assert box.input_value() == "700"
+    page.get_by_role("button", name="Percent", exact=True).click()
+    box.fill("12")
+    page.get_by_text("Settings changed").wait_for()
+    calc.click()
+    page.get_by_text("Settings changed").wait_for(state="detached")
+    loss, value = asked()
+    assert abs(loss / value - .12) < 1e-4
+    pick("Diversified Treasury Portfolio")
+    page.locator("[aria-label=Answer]", has_text="(12.0%)").wait_for()
+    page.get_by_text("Ways Diversified Treasury Portfolio could lose").wait_for()
+    other, value = asked()
+    assert other != loss and abs(other / value - .12) < 1e-4
+    page.get_by_role("button", name="Dollars", exact=True).click()
+    box.fill("3,000")
+    calc.click()
+    page.get_by_text("Requested $3,000.00").wait_for()
+    pick("Treasury Bond Ladder")
+    page.get_by_text("Ways Treasury Bond Ladder could lose $3,000").wait_for()
+    assert asked()[0] == 3000
+    expect(box).to_have_value("3,000")
+    NAV(page, "Overview")
+    page.get_by_role("button", name="Calculate My Breaking Point").click()
+    page.get_by_text(re.compile(r"at every maturity would cost \$3,000 ")).wait_for()
+
+
 def test_corrected_and_discarded_rows_are_counted(page):
     page.goto("/portfolio/")
     page.get_by_text("No holdings yet").wait_for()
@@ -246,6 +301,7 @@ def test_small_moves_and_short_portfolios_are_described_correctly(page):
     page.get_by_text("Has anything like this happened?").wait_for()
     page.get_by_text("3-month yield was not published").wait_for(timeout=8000)
     assert page.get_by_text("30-year yield was not published").count() == 0
+    page.get_by_role("button", name="Dollars", exact=True).click()
     page.get_by_label("Loss to test").fill("20")
     page.get_by_role("button", name="Calculate", exact=True).click()
     advanced(page)

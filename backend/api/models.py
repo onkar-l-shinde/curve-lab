@@ -66,7 +66,7 @@ class ReverseIn(PortfolioIn):
 
 class ReportIn(ReverseIn):
     name: str = Field("", max_length=80)
-    target_source: Literal["entered", "half"] = "entered"
+    target_source: Literal["entered", "start", "half"] = "entered"
 
 
 class ReplayIn(PortfolioIn):

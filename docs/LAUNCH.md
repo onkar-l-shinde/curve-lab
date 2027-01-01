@@ -54,7 +54,7 @@ Attach `docs/screenshots/research-graphic.png` or `reverse.png`.
 | Time | On screen | Say |
 |---|---|---|
 | 0-8 s | Overview | "Most tools ask what happens if rates move. This one asks what it would take to lose a given amount." |
-| 8-20 s | Choose the long-duration demo, enter $10,000, Calculate | "This hypothetical portfolio is worth about $100,000. A rise of 87 basis points everywhere loses ten thousand." |
+| 8-20 s | Choose the long-duration demo, select Dollars, enter $10,000, Calculate | "This hypothetical portfolio is worth about $100,000. A rise of 87 basis points everywhere loses ten thousand." |
 | 20-35 s | Open every scenario; select Least unusual combination | "Curves rarely move in parallel. This is the least unusual combination of moves that causes the same loss, given how yields have moved together." |
 | 35-45 s | Historical matches; Replay | "Since 1990, two 20-day windows would have done it. I can replay either one, day by day." |
 | 45-54 s | Check the Math | "The bond maths matches QuantLib. The curve is compared with the Federal Reserve's, and the differences are shown." |

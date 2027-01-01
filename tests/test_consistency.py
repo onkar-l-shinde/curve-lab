@@ -64,6 +64,7 @@ def test_report_says_what_was_tested():
         assert want in a, want
     b = text(target_loss=v / 2, target_source="half")
     assert "half of the portfolio's value" in b and "loss entered on the site" not in b
+    assert "the loss the site starts with" in text(target_loss=v * .05, target_source="start")
     c = text(target_loss=v * .5, max_move=25)  # nothing can reach it: say so, and promise nothing that is not there
     assert "No parallel move within the limits loses the target of" in c and "and stressed" not in c and "Closest historical windows" not in c
     assert "and stressed" in text(target_loss=5000) and "Closest historical windows" in text(target_loss=5000)

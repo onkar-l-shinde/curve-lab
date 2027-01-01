@@ -2,12 +2,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Chart from "@/components/Chart";
-import { DemoPicker, NeedPortfolio } from "@/components/Pf";
-import { Answer, Badge, Btn, Check, DateIn, Finding, How, Info, Num, Page, Panel, Results, Section, Seg, Select, Stat, Stats, Status, Table, Tex, useAdv } from "@/components/ui";
+import { DemoPicker, LossInput, NeedPortfolio } from "@/components/Pf";
+import { Answer, Badge, Btn, Check, DateIn, Finding, How, Info, Num, Page, Panel, Results, Section, Select, Stat, Stats, Status, Table, Tex, useAdv } from "@/components/ui";
 import { useApi, useSettled } from "@/lib/api";
 import { download } from "@/lib/csv";
 import { saveCsv, SEMI, VALUATION } from "@/lib/exports";
 import { bp, bp1, bps, day, num, pct, pctS, rate, share, usd } from "@/lib/format";
+import { inDollars } from "@/lib/loss";
 import { stressBody, stressText, useApp } from "@/lib/store";
 import type { PortfolioRes, ReverseRes, Scenario } from "@/lib/types";
 
@@ -35,20 +36,21 @@ function graphic(r: ReverseRes, s: Scenario, name: string) {
 
 export default function Reverse() {
   const router = useRouter(), adv = useAdv(), nm = (x: Scenario) => (!adv && x.key === "min_distance" ? "Least unusual combination" : x.name);
-  const app = useApp(), { holdings, target, setTarget, horizon, setHorizon, setStress } = app, { win, max, neg, from } = app.stress;
-  const pf = useApi<PortfolioRes>("portfolio", holdings.length ? { holdings } : null), value = pf.loading ? undefined : pf.data?.value;
-  const [unit, setUnit] = useState<"usd" | "pct">("usd"), [key, setKey] = useState("min_distance");
-  const make = () => stressBody(app);
-  const [asked, ask] = useState<ReturnType<typeof make> | null>(null);
+  const app = useApp(), { holdings, loss, horizon, setHorizon, setStress } = app, { win, max, neg, from } = app.stress;
+  const pf = useApi<PortfolioRes>("portfolio", holdings.length ? { holdings } : null), value = pf.loading ? undefined : pf.data?.value, target = inDollars(loss, value), known = target !== undefined;
+  const [key, setKey] = useState("min_distance");
+  const [asked, ask] = useState<ReturnType<typeof stressBody> | null>(null), waiting = asked?.holdings !== holdings;
+  const make = () => { if (target !== undefined) ask(stressBody(app, target)); };
+  // A percentage has no dollar amount until the portfolio is priced, so a new portfolio is asked about once its value is known.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (holdings.length) ask(make()); }, [holdings]);
-  const { data, error, loading, other, retry } = useApi<ReverseRes>("reverse", asked);
+  useEffect(() => { if (holdings.length && waiting) make(); }, [holdings, known]);
+  const { data, error: failed, loading, other, retry } = useApi<ReverseRes>("reverse", asked);
   // Until the new portfolio has been asked about, the results shown are still those of the previous one.
-  const late = !!asked && asked.holdings !== holdings, busy = loading || late;
+  const late = !!asked && waiting, error = waiting ? pf.error : failed, busy = (loading || waiting) && !error;
   const { name, demo, used } = useSettled(busy, { name: app.name, demo: app.demo, used: asked });
   if (!holdings.length) return <Page title="Reverse Stress Test" ask="How far would interest rates have to move for me to lose this much?" intro="Start from a loss and find the market moves that would cause it."><NeedPortfolio why="This tool needs holdings to reprice." /></Page>;
   const r = data, s = r?.scenarios.find((x) => x.key === key) ?? r?.scenarios[0], H = r?.historical;
-  const stale = asked && JSON.stringify(asked) !== JSON.stringify(make());
+  const stale = asked && !waiting && target !== undefined && JSON.stringify(asked) !== JSON.stringify(stressBody(app, target));
   const at = (t: string) => (s?.shock_bp ? s.shock_bp[r!.tenors.indexOf(t)] : 0);
   const move = (v: number) => `${v >= 0 ? "a rise" : "a fall"} of about ${bps(v)} basis points`;
   const topS = s?.by_security && [...s.by_security].sort((a, b) => a.pnl - b.pnl)[0], topT = s?.by_tenor && [...s.by_tenor].sort((a, b) => a.pnl - b.pnl)[0];
@@ -58,17 +60,16 @@ export default function Reverse() {
     <Page title="Reverse Stress Test" adds="statistical distance, all ten maturities, how the loss builds up, look-alike periods, a level and slope grid, and solver diagnostics" about={about} ask="How far would interest rates have to move for me to lose this much?" intro="Start from a loss and find the market moves that would cause it." actions={<DemoPicker compact />}>
       <Panel>
         <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div><Num label="Loss to test" unit={unit === "usd" ? "$" : "%"} value={unit === "usd" ? target : value ? +((target / value) * 100).toFixed(4) : null} min={0.0001} onChange={(v) => v && (unit === "usd" ? setTarget(v) : value && setTarget((v / 100) * value))} hint={value ? (unit === "usd" ? `${share(target / value)} of ${usd(value)}` : usd(target)) : undefined} /></div>
-          <div><div className="mb-1 text-xs font-medium text-mute">Loss in</div><Seg label="Loss unit" value={unit} onChange={setUnit} options={[["usd", "Dollars"], ["pct", "Percent"]]} /></div>
+          <LossInput value={value} />
           <Num label="Over trading days" value={horizon} min={1} max={250} onChange={(v) => v && setHorizon(Math.round(v))} hint="20 is about a month" />
           {adv && <Select label="Learn yield behaviour from" value={win} onChange={(v) => setStress({ win: v })} options={[["1", "Last year"], ["3", "Last 3 years"], ["5", "Last 5 years"], ["10", "Last 10 years"], ["all", "All available data"]]} />}
-          <div className="self-end"><Btn kind="primary" className="mb-5 w-full" onClick={() => ask(make())}>Calculate</Btn></div>
+          <div className="self-end"><Btn kind="primary" className="mb-5 w-full" onClick={make} disabled={!known}>Calculate</Btn></div>
         </div>
         {!adv && <p className="text-xs text-mute">Uses yield behaviour from {win === "all" ? "all available data" : win === "1" ? "the last year" : `the last ${win} years`}, moves of up to {num(max, 0)} bp{neg ? "" : ", no negative yields"}{from ? ` and history from ${day(from)}` : ""}. Advanced lets you change this.</p>}
         {adv && <details><summary className="text-[13px] text-accent">Limits on the curve moves</summary><div className="mt-3 grid items-start gap-3 sm:grid-cols-3"><Num label="Largest move at any maturity" unit="bp" value={max} min={25} max={2000} onChange={(v) => v && setStress({ max: v })} /><DateIn label="Use history from" optional value={from} onChange={(v) => setStress({ from: v })} /><div className="pt-6"><Check label="Allow negative yields" checked={neg} onChange={(v) => setStress({ neg: v })} /></div></div></details>}
-        {stale && !late && <p className="mt-2 text-xs text-warn">Settings changed. Select Calculate to update the results.</p>}
+        {stale && <p className="mt-2 text-xs text-warn">Settings changed. Select Calculate to update the results.</p>}
       </Panel>
-      {error && !late ? <Status loading={false} error={error} retry={retry} /> : !r && <Status loading={busy} what="Searching curve moves and repricing history" />}
+      {error ? <Status loading={false} error={error} retry={waiting ? pf.retry : retry} /> : !r && <Status loading={busy} what="Searching curve moves and repricing history" />}
       {r && s && H && !error && <Results busy={busy} other={other || late}>
         <Answer>{!s.feasible ? <>{nm(s)} cannot produce a loss of {usd(r.target_loss)} within your limit of {num(r.limits.max_move_bp, 0)} bp per maturity{r.limits.allow_negative ? "" : " without negative yields"}. The largest loss it can reach is {usd(s.max_loss_in_limits)}.</> : <>{s.key === "parallel" ? <>Under this model, {move(s.size_bp!)} in yields at every maturity would reduce this portfolio&apos;s estimated value by <b>{usd(s.loss)}</b> ({share(s.loss_pct)}), leaving {usd(s.remaining_value)}.</> : <>Under this model, {move(at("30Y"))} in 30-year yields, combined with {move(at("5Y"))} in 5-year yields and {move(at("2Y"))} in 2-year yields, would reduce this portfolio&apos;s estimated value by <b>{usd(s.loss)}</b> ({share(s.loss_pct)}), leaving {usd(s.remaining_value)}.</>} <span className="text-[14px] text-mute">{s.definition}</span></>}</Answer>
         {s.feasible && <Stats><Stat label="Loss achieved" value={usd(s.loss, 2)} sub={`Requested ${usd(r.target_loss, 2)}`} /><Stat label="Value remaining" value={usd(s.remaining_value)} />{adv && <Stat label="Statistical distance" term="distance" value={dist(s.distance)} sub={s.key === "min_distance" ? "Smallest of any move" : best?.feasible ? `Smallest possible: ${dist(best.distance)}` : undefined} />}<Stat label="Largest contributor" value={topS?.id} sub={usd(topS?.pnl)} /><Stat label="Most damaging maturity" value={topT?.tenor} sub={usd(topT?.pnl)} /></Stats>}
@@ -103,6 +104,7 @@ export default function Reverse() {
           <p><b>Simple shapes.</b> For a fixed shape <Tex>s</Tex>, solve for the size <Tex>k</Tex> where full repricing gives exactly the target loss: <Tex>{"V(Y+ks)-V(Y)=-L"}</Tex>.</p>
           <p><b>Minimum statistical distance.</b> Of all moves that reach the loss, find the one closest to normal behaviour:</p><Tex block>{"\\min_{\\Delta Y}\\ \\Delta Y^\\top\\Sigma^{-1}\\Delta Y\\quad\\text{s.t.}\\quad V(Y+\\Delta Y)-V(Y)\\le -L"}</Tex>
           <p>Σ comes from {r.calibration.n_days.toLocaleString("en-US")} daily yield changes, {day(r.calibration.from)} to {day(r.calibration.to)}. This scenario depends on that model. It is not the most likely future.</p>
+          <p>The loss starts at 5% of the portfolio&apos;s value. That is a round number to begin with, not a forecast; enter any percentage or dollar amount instead.</p>
           <p>Moves are treated as instant: income earned during the period, and liquidity in a crisis, are not included.</p>
         </How>
       </Results>}

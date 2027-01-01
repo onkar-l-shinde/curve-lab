@@ -3,35 +3,37 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Chart from "@/components/Chart";
-import { DemoPicker } from "@/components/Pf";
+import { DemoPicker, LossInput } from "@/components/Pf";
 import { Badge, Btn, Info, Num, Panel, Results, Stat, Stats, Status, Table, useAdv, ViewBar } from "@/components/ui";
 import { useApi, useSettled } from "@/lib/api";
 import { range, when, type FedRes } from "./Fed";
 import { bp, bps, day, num, rate, share, tone, usd } from "@/lib/format";
+import { inDollars, START } from "@/lib/loss";
 import { stressBody, useApp } from "@/lib/store";
 import type { CurveRes, Demo, PortfolioRes, ReverseRes } from "@/lib/types";
 
 export default function Overview() {
   const router = useRouter(), adv = useAdv();
-  const app = useApp(), { holdings, setHoldings, target, setTarget, horizon, setHorizon } = app;
+  const app = useApp(), { holdings, setHoldings, loss, horizon, setHorizon } = app;
   const curve = useApi<CurveRes>("curve"), demos = useApi<Demo[]>("demos");
-  const pf = useApi<PortfolioRes>("portfolio", holdings.length ? { holdings } : null);
-  const [asked, ask] = useState<ReturnType<typeof stressBody> | null>(null), fed = useApi<FedRes>("fed").data;
-  const long = demos.data?.find((x) => x.key === "long");
+  const long = demos.data?.find((x) => x.key === "long"), book = holdings.length ? holdings : long?.holdings;
+  const pf = useApi<PortfolioRes>("portfolio", book ? { holdings: book } : null), value = pf.loading ? undefined : pf.data?.value, target = inDollars(loss, value), known = target !== undefined, start = inDollars(START, value);
+  const [due, wait] = useState(false), [asked, ask] = useState<ReturnType<typeof stressBody> | null>(null), fed = useApi<FedRes>("fed").data;
   // Before a visitor asks, show a finished answer for a demonstration portfolio, so the page explains itself.
-  const sample = !asked && !holdings.length && long ? stressBody({ ...app, holdings: long.holdings, target: 10000, horizon: 20 }) : null;
+  const sample = !asked && !holdings.length && long && start ? stressBody({ ...app, holdings: long.holdings, horizon: 20 }, start) : null;
   const rev = useApi<ReverseRes>("reverse", asked ?? sample);
+  const late = due || (!!asked && asked.holdings !== holdings), error = late ? pf.error : rev.error, busy = (rev.loading || late) && !error;
+  // A percentage has no dollar amount until the portfolio is priced, so the question waits for its value.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (asked && asked.holdings !== holdings) ask(holdings.length ? stressBody(app) : null); }, [holdings]);
-  const late = !!asked && asked.holdings !== holdings, busy = rev.loading || late;
+  useEffect(() => { if (!late) return; if (!holdings.length) { ask(null); wait(false); } else if (target !== undefined) { ask(stressBody(app, target)); wait(false); } }, [holdings, known, due]);
   const shown = useSettled(busy, { name: asked ? app.name : long?.name ?? "", sample: !asked }), pfName = useSettled(pf.loading, app.name);
   const c = curve.data;
   const go = () => {
-    let h = holdings;
-    if (!h.length) { if (!long) return; h = long.holdings; setHoldings(h, long.name, long.key); }
-    ask(stressBody({ ...app, holdings: h }));
+    if (!book) return;
+    if (!holdings.length && long) setHoldings(book, long.name, long.key);
+    if (target === undefined) wait(true); else ask(stressBody({ ...app, holdings: book }, target));
   };
-  const r = asked || sample ? rev.data : undefined, stale = asked && !late && JSON.stringify(asked) !== JSON.stringify(stressBody(app)), par = r?.scenarios[0], md = r?.scenarios.find((s) => s.key === "min_distance");
+  const r = asked || sample ? rev.data : undefined, stale = asked && !late && target !== undefined && JSON.stringify(asked) !== JSON.stringify(stressBody(app, target)), par = r?.scenarios[0], md = r?.scenarios.find((s) => s.key === "min_distance");
   return (
     <div className="mx-auto max-w-[1400px] space-y-4 px-4 py-5 lg:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -43,12 +45,12 @@ export default function Overview() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Panel title={<span id="breaking">Find my breaking point</span>} sub="Enter a loss. Get the rate move that would cause it.">
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3"><Num label="Loss to test" unit="$" value={target} min={1} onChange={(v) => v && setTarget(v)} /><Num label="Over trading days" value={horizon} min={1} max={250} onChange={(v) => v && setHorizon(Math.round(v))} /></div>
+            <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3"><LossInput value={value} /><Num label="Over trading days" value={horizon} min={1} max={250} onChange={(v) => v && setHorizon(Math.round(v))} /></div>
             <DemoPicker compact />
             <Btn kind="primary" className="w-full" onClick={go} disabled={!holdings.length && !demos.data}>Calculate My Breaking Point</Btn>
             {stale && <p className="text-xs text-warn">Settings changed. Select Calculate to update the answer.</p>}
-            {rev.error && !late ? asked && <Status loading={false} error={rev.error} retry={rev.retry} /> : !r && <Status loading={busy} what="Searching curve moves" />}
-            {r && !rev.error && par && (
+            {error ? (asked || due) && <Status loading={false} error={error} retry={late ? pf.retry : rev.retry} /> : !r && <Status loading={busy} what="Searching curve moves" />}
+            {r && !error && par && (
               <Results busy={busy} other={rev.other || late} className="space-y-2 border-t border-line pt-3">
                 <p className="flex items-center gap-2 text-xs font-semibold text-accent">{shown.sample ? "Example answer" : "Answer"}{shown.sample && <Badge>Demonstration portfolio</Badge>}</p>
                 {par.feasible ? <p className="text-[17px] leading-relaxed">{shown.name} is worth {usd(r.value)}. Yields rising <b>{bps(par.size_bp)} basis points</b> at every maturity would cost {usd(par.loss)} ({share(par.loss_pct)}).</p> : <p className="text-[17px] leading-relaxed">{shown.name} is worth {usd(r.value)}. No parallel move within {num(r.limits.max_move_bp, 0)} bp loses {usd(r.target_loss)}. The most it loses is {usd(par.max_loss_in_limits)}.</p>}

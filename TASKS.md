@@ -12,6 +12,7 @@
 - [x] Published on GitHub Pages at https://curve-lab.app, with the browser tests passing against that address
 - [x] Fixes from the review of 31 December 2026: portfolio limit, repeated securities, results that belong to another portfolio, report target, import counts, small moves, file descriptions, phone cards
 - [x] Portfolio limit raised from 100 to 500, with pages, search and grouped charts
+- [x] The loss to test starts at 5% of the portfolio instead of $10,000, and can be typed in percent or dollars on the Overview and the Reverse Stress Test
 - [x] Documentation, case studies, launch material
 
 ## Ideas

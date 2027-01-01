@@ -125,8 +125,9 @@ def requests() -> list[tuple[str, dict | None]]:
     out.append(("early-withdrawal", {"amount": 100000, "plan_years": 10, "exit_years": 2, "need": 50000, "max_loss_pct": 3, "cash": 0}))
     for d in C.demos():
         h = {"holdings": d["holdings"]}
+        value = json.loads(C.dispatch("portfolio", json.dumps(h))[2])["value"]
         out += [("portfolio", h),
-                ("reverse", {**h, "target_loss": 10000, "horizon": 20, "window_years": 5, "max_move": 1000, "allow_negative": True, "hist_start": None}),
+                ("reverse", {**h, "target_loss": int(value * 5 / 100 + .5), "horizon": 20, "window_years": 5, "max_move": 1000, "allow_negative": True, "hist_start": None}),
                 ("factor-risk", {**h, "window_years": 5, "z": [1, 0, 0]}),
                 ("optimise", {**h, "objective": "match_duration", "target_duration": 5, "max_dv01": None, "min_income": None, "max_maturity": 30, "cash": 0, "max_stress_loss": None, "stress_bp": 200, "stress_slope": 0, "liabilities": None})]
         out += [("replay", {**h, "start": e["start"], "end": e["end"]}) for e in m["events"]] + [("replay", {**h, "start": "2022-03-16", "end": "2022-10-24"})]

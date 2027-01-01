@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { useApi } from "@/lib/api";
+import { share, usd } from "@/lib/format";
+import { inBox, inDollars } from "@/lib/loss";
 import { useApp } from "@/lib/store";
 import type { Demo } from "@/lib/types";
-import { Btn, Panel, Status } from "./ui";
+import { Btn, Num, Panel, Seg, Status } from "./ui";
 
 export function DemoPicker({ compact }: { compact?: boolean }) {
   const { data, loading, error, retry } = useApi<Demo[]>("demos");
@@ -22,6 +25,17 @@ export function DemoPicker({ compact }: { compact?: boolean }) {
   );
 }
 const currentName = () => useApp.getState().name;
+
+/** The loss to test, in percent or dollars. A typed percentage follows the portfolio; a typed dollar amount stays as it is. */
+export function LossInput({ value }: { value?: number }) {
+  const { loss, setLoss } = useApp(), [unit, setUnit] = useState(loss.unit), target = inDollars(loss, value);
+  return (
+    <>
+      <Num label="Loss to test" unit={unit === "usd" ? "$" : "%"} value={inBox(loss, unit, value)} min={unit === "usd" ? 0.01 : 0.0001} onChange={(n) => n && setLoss({ unit, n })} hint={value && target !== undefined ? `${unit === "usd" ? share(target / value) : usd(target)} of ${usd(value)}` : undefined} />
+      <div><div className="mb-1 text-xs font-medium text-mute">Loss in</div><Seg label="Loss unit" value={unit} onChange={setUnit} options={[["pct", "Percent"], ["usd", "Dollars"]]} /></div>
+    </>
+  );
+}
 
 /** Shown wherever a tool needs a portfolio and none is loaded. */
 export function NeedPortfolio({ why }: { why: string }) {
