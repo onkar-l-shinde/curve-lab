@@ -92,12 +92,13 @@ $10,000 face, 4% semiannual coupon, 10 years: $10,858.43 at 3%, $10,000.00 at 4%
 | Pricing, curves and data, portfolio risk, Fed data | 57 | Pass |
 | Reverse stress and API | 19 | Pass |
 | Consistency between pages, reports and explanations | 15 | Pass |
-| Frontend (import rules, repeated securities, limits, long lists, formatting, file descriptions, loss to test) | 30 | Pass |
-| Browser, Microsoft Edge | 55, and 6 more on the hosted copy | Pass |
-| Browser, Firefox | 55 | Pass |
-| Browser, WebKit (Safari's engine) | 55 | Pass |
+| Hedging and optimization | 78 | Pass |
+| Frontend (import rules, repeated securities, limits, long lists, formatting, file descriptions, loss to test, constraints and result explanations) | 56 | Pass |
+| Browser, Microsoft Edge | 63, and 6 more on the hosted copy | Pass |
+| Browser, Firefox | 63 | Pass |
+| Browser, WebKit (Safari's engine) | 63 | Pass |
 
-Run locally on Windows on 2026-12-31. The consistency tests check that the optimizer and the Portfolio Lab report the same DV01, duration and key-rate risk, that the distance shown follows from the solver run used, and that skipped windows name the yield that was really missing. Browser tests check that Standard and Advanced differ on all twelve pages, cover each at phone width, and fail on any script error or failed request. Safari on a real Apple device was not tested.
+Run locally on Windows on 2027-01-01. The consistency tests check that the optimizer and the Portfolio Lab report the same DV01, duration and key-rate risk, that the distance shown follows from the solver run used, and that skipped windows name the yield that was really missing. The optimization tests solve the income-keeping goal again with a different method (simplex) for nine portfolios, price a proposed allocation from scratch in the Portfolio Lab, and cover impossible constraints, zero-coupon bonds, a single bond and 500 bonds. Browser tests check that Standard and Advanced differ on all twelve pages, cover each at phone width, and fail on any script error or failed request. Safari on a real Apple device was not tested.
 
 ## Not validated
 

@@ -24,6 +24,6 @@ Plain explanations of what each model does, why it is used and where it fails. F
 
 **Early-sale analysis.** Prices a bond on a future sale date under every past curve change of the same length. It shows why a bond that repays in full can still lose money if sold early.
 
-**Portfolio optimization.** Finds holdings that meet a goal within limits. The problems are convex, so the solver finds the best objective value or reports which limits conflict. *Weakness:* the answer is only as good as the goal, and costs are excluded.
+**Portfolio optimization.** Finds holdings that meet a goal within limits. The problems are convex, so the solver finds the best objective value or reports which constraints conflict. Each constraint that shaped the answer is shown with the result without it, and an answer that raises the risk its goal should lower is flagged. *Weakness:* the answer is only as good as the goal, and costs are excluded.
 
 **Forward-rate tests.** Compare what the curve implied with what happened. Mincer-Zarnowitz asks whether forwards are unbiased; Diebold-Mariano asks whether they beat a "no change" forecast. *Weakness:* long horizons leave very few independent periods.

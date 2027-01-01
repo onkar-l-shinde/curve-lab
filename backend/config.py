@@ -2,7 +2,7 @@
 import os
 from pathlib import Path
 
-MODEL_VERSION = "1.1.0"  # raise when a method changes a number; METHODOLOGY.md lists what changed
+MODEL_VERSION = "1.2.0"  # raise when a method changes a number; METHODOLOGY.md lists what changed
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.getenv("CURVELAB_DATA_DIR", ROOT / "data"))
 RAW, PROCESSED, META = DATA / "raw", DATA / "processed", DATA / "metadata"

@@ -60,13 +60,24 @@ These windows are a judgement: they start near the triggering event and end near
 Eigen-decomposition of the covariance of daily changes at ten maturities. Signs: PC1 raises yields on average, PC2 raises long versus short, PC3 raises the middle versus the ends. A label is used only if loadings above 0.05 in size change sign 0, 1 or 2 times. Factor j's share of portfolio variance is λ_j(k′w_j)²/k′Σk.
 
 ## 8. Optimization
-Holdings are dollar amounts, so DV01, income and scenario loss are linear and the problems are linear or convex quadratic (CVXPY, Clarabel). Existing bonds may be kept or sold. The purchase universe is par Treasuries from 6 months to 30 years. Small trading penalties break ties. For infeasible problems, each constraint is removed in turn to find which ones conflict.
+Holdings are dollar amounts, so DV01, income and scenario loss are linear and the problems are linear or convex quadratic (CVXPY, Clarabel). Existing bonds may be kept or sold. The purchase universe is par Treasuries from 6 months to 30 years. Small trading penalties break ties. Nothing is sold short, and the total value stays the same except when payments are funded.
+
+**Lowest risk while keeping income.** With x the dollars in each instrument, d and c the DV01 and yearly coupon per dollar, and x₀ today's holdings: min d′x subject to c′x ≥ c′x₀, 1′x = 1′x₀, x ≥ 0, no more of a held bond than today, and any other constraints. Keeping today's portfolio always satisfies the goal's own constraints, so DV01 cannot rise unless another constraint forces it. Coupons are counted at each bond's yearly coupon rate. Cash earns nothing.
+
+**A duration target and DV01.** DV01 = duration × value ÷ 10,000, and value is fixed. An exact duration therefore fixes DV01, and a goal of lowering DV01 has nothing left to do. The page drops its own default duration when the goal changes, asks before keeping one that was typed, and warns when an answer raises the figure its goal should lower.
+
+**What each constraint costs.** Every constraint with a non-zero dual value that is not part of the goal is removed once and the problem solved again. The page shows that result next to the constraint. An answer with at least 99% in cash is called all cash and shown with the income lost and, if there was income, the same goal solved with today's income kept.
+
+**When nothing fits.** Each constraint is left out in turn. If the others then have a solution, the constraint is named with the nearest number they allow (for example the highest possible income). If no single removal helps, all are listed together. Nothing is relaxed automatically.
+
+**Precision.** The interior-point solution leaves up to about a hundred-thousandth of the total in every row. Positions at a limit are set exactly there and the rest move by the least-squares correction that restores the total and every limit in force.
 
 ## 9. Forward rates
 Month-end continuously compounded forwards f(h, h+n) against the zero rate observed 12h months later. Newey-West standard errors use 12h − 1 lags. Mincer-Zarnowitz regression with a joint Wald test; Diebold-Mariano on squared errors against no change; an expanding-window regression that uses only outcomes known at each date.
 
 ## Model versions
 The version is written in every exported file and report. It rises when a method changes a number.
+- **1.2.0** (1 January 2027): new goal, lowest interest-rate risk while keeping current income. Proposed allocations keep the portfolio's value and every limit in force exactly; before, the solver's rounding could lose up to about a millionth of the value, $25 on a $39 million portfolio of 500 bonds.
 - **1.1.0** (31 December 2026): the optimizer measures DV01 and duration with a parallel ±1 bp repricing and key-rate DV01 with 0.1 bp bumps, as the Portfolio Lab does. Before, it added up ten single-maturity ±1 bp bumps, which could differ in the fourth decimal.
 - **1.0.0**: first public version.
 

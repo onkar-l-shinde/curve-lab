@@ -108,7 +108,7 @@ class Liability(Strict):
 
 
 class OptimiseIn(PortfolioIn):
-    objective: Literal["min_dv01", "match_duration", "flatten_krd", "min_stress", "min_variance", "cash_match"]
+    objective: Literal["min_dv01", "min_dv01_income", "match_duration", "flatten_krd", "min_stress", "min_variance", "cash_match"]
     target_duration: float | None = Field(None, ge=0, le=30, **Num)
     max_dv01: float | None = Field(None, ge=0, **Num)
     min_income: float | None = Field(None, ge=0, **Num)

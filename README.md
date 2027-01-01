@@ -18,7 +18,7 @@ Most bond calculators ask for a market move and return a loss. Curve Lab also wo
 | **Reverse Stress Test** | What would make me lose $X? Parallel, twist, belly and minimum-statistical-distance scenarios, with historical matches |
 | Historical Simulator | How would 1994, 2008, 2013 or 2022 hit me? How would a strategy have done? What if I sell early? |
 | Risk Attribution | How much of my risk is level, slope or curvature (PCA)? |
-| Hedging & Optimization | How can I reach a target duration, cut risk or fund payments? |
+| Hedging & Optimization | How can I reach a target duration, cut risk with or without keeping my income, or fund payments? |
 | Forward Rate Research | Do forward rates predict future rates? |
 | Check the Math | Live comparison with the Federal Reserve, Treasury TNC and QuantLib |
 

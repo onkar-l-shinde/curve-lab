@@ -87,7 +87,7 @@ def test_hedging(page):
     page.get_by_label(re.compile("Target duration")).fill("")
     page.get_by_label(re.compile("Minimum annual income")).fill("900000")
     page.get_by_role("button", name="Find allocation").click()
-    page.get_by_text("No allocation meets all of these limits").wait_for()
+    page.get_by_text("No allocation meets all of these constraints").wait_for()
     page.get_by_label(re.compile("Minimum annual income")).fill("")
     page.get_by_label("Goal").select_option("cash_match")
     page.get_by_role("button", name="Add payment").click()

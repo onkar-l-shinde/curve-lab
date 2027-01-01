@@ -13,6 +13,7 @@
 - [x] Fixes from the review of 31 December 2026: portfolio limit, repeated securities, results that belong to another portfolio, report target, import counts, small moves, file descriptions, phone cards
 - [x] Portfolio limit raised from 100 to 500, with pages, search and grouped charts
 - [x] The loss to test starts at 5% of the portfolio instead of $10,000, and can be typed in percent or dollars on the Overview and the Reverse Stress Test
+- [x] Hedging & Optimization: constraints that follow the goal, warnings when an answer raises the risk it should lower, a goal that keeps current income, all-cash answers explained, and results that say what improves and what gets worse
 - [x] Documentation, case studies, launch material
 
 ## Ideas

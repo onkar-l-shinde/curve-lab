@@ -46,7 +46,7 @@ def jobs():
             ("reverse", {"holdings": d["diversified"], "target_loss": 7000, "horizon": 20}), ("replay", {**h, "start": "2013-05-21", "end": "2013-09-05"}), ("replay", {"holdings": d["long"], "start": "2002-03-01", "end": "2002-10-09"}),
             ("simulate", {"start": "2008-01-02", "end": "2016-06-30", "strategy": "10y"}), ("early-withdrawal", {"amount": 50000, "plan_years": 7, "exit_years": 3, "need": 20000}),
             ("factor-risk", {**h, "window_years": 3, "z": [1, -2, 0.5]}), ("pca?years=7", None), ("curve?date=2007-06-12&compounding=0", None), ("curve/fit?date=2019-08-28", None),
-            *[("optimise", {**opt, "objective": o, **x}) for o, x in (("min_dv01", {}), ("match_duration", {"target_duration": 4}), ("flatten_krd", {}), ("min_stress", {"max_maturity": 10}), ("min_variance", {"min_income": 300}),
+            *[("optimise", {**opt, "objective": o, **x}) for o, x in (("min_dv01", {}), ("min_dv01", {"target_duration": 8}), ("min_dv01_income", {}), ("min_dv01_income", {"min_income": 700, "max_maturity": 10}), ("match_duration", {"target_duration": 4}), ("flatten_krd", {}), ("min_stress", {"max_maturity": 10}), ("min_variance", {"min_income": 300}),
                                                                       ("cash_match", {"cash": 9000, "liabilities": [{"year": 2, "amount": 3000}]}), ("min_dv01", {"min_income": 9e6}))],
             ("bond", {"coupon": 99, "maturity": "2030-01-01", "settle": last}), ("report.pdf", {**h, "target_loss": 900})]
 
