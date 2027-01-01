@@ -10,8 +10,8 @@ export function DemoPicker({ compact }: { compact?: boolean }) {
   const { demo, setHoldings } = useApp();
   if (!data) return <Status loading={loading} error={error} retry={retry} what="Loading examples" />;
   if (compact) return (
-    <label className="flex items-center gap-2 text-xs text-mute">Portfolio
-      <select value={demo ?? ""} onChange={(e) => { const d = data.find((x) => x.key === e.target.value); if (d) setHoldings(d.holdings, d.name, d.key); }} className="rounded border border-line2 bg-surface px-2 py-1 text-[13px] text-ink">
+    <label className="flex max-w-full min-w-0 items-center gap-2 text-xs text-mute">Portfolio
+      <select value={demo ?? ""} onChange={(e) => { const d = data.find((x) => x.key === e.target.value); if (d) setHoldings(d.holdings, d.name, d.key); }} className="min-w-0 rounded border border-line2 bg-surface px-2 py-1 text-[13px] text-ink">
         {!demo && <option value="">{currentName() || "Choose a demonstration portfolio"}</option>}{data.map((d) => <option key={d.key} value={d.key}>{d.name} (demo)</option>)}
       </select></label>
   );

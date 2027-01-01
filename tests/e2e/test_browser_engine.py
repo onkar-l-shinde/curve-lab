@@ -16,6 +16,7 @@ from .test_core import NAV
 
 pytestmark = pytest.mark.skipif(not os.getenv("CURVELAB_STATIC_SITE"), reason="tests the hosted copy only")
 ENGINE = re.compile(r"/engine/")
+CONNECTION = "Object.defineProperty(Navigator.prototype, 'connection', {configurable: true, get: () => ({%s})})"
 
 # Same worker, same messages as lib/engine.ts, but bypassing the ready-made answers.
 ASK = """async (jobs) => {
@@ -103,7 +104,8 @@ def seen(page):
 
 
 def test_examples_need_no_engine(page, seen):
-    """Every page, with an example portfolio and default settings, works from ready-made files alone."""
+    """Every page, with an example portfolio and default settings, works from ready-made files alone. Data saver also stops quiet loading."""
+    page.add_init_script(CONNECTION % "saveData: true, effectiveType: '4g'")
     page.goto("/")
     page.get_by_role("button", name="Calculate My Breaking Point").click()
     page.get_by_text(re.compile(r"Yields rising \d+ basis points")).wait_for()
@@ -112,13 +114,28 @@ def test_examples_need_no_engine(page, seen):
         page.get_by_role("heading", level=1).wait_for()
         page.wait_for_timeout(700)
         page.wait_for_load_state("networkidle")
-        page.wait_for_function("![...document.querySelectorAll('main [role=status]')].some((x) => x.innerText.includes('…'))")
+        page.locator("main [role=status]", has_text="…").first.wait_for(state="hidden")
         assert not [u for u in seen if ENGINE.search(u)], f"{name} asked for the engine"
         if name == "Historical Simulator":
             for b in ("Invest through history", "Sell before maturity"):
                 page.get_by_role("button", name=b).click()
                 page.wait_for_timeout(900)
             assert not [u for u in seen if ENGINE.search(u)], f"{b} asked for the engine"
+
+
+def test_engine_loads_quietly_on_a_fast_connection(page):
+    """A few seconds after a tool opens, without a word; other pages never ask."""
+    page.add_init_script(CONNECTION % "saveData: false, effectiveType: '4g'")
+    got = []
+    page.on("request", lambda r: got.append(r.url) if ENGINE.search(r.url) else None)
+    page.goto("/fed/")
+    page.get_by_text("target rate is").wait_for()
+    page.wait_for_timeout(5000)
+    assert not got
+    with page.expect_request(ENGINE):
+        NAV(page, "Portfolio Lab")
+    page.wait_for_timeout(500)
+    assert page.get_by_text("Getting the calculator ready").count() == 0
 
 
 def test_own_numbers_stay_on_the_device(page):
@@ -131,7 +148,7 @@ def test_own_numbers_stay_on_the_device(page):
     page.get_by_text("Getting the calculator ready:").wait_for(state="hidden", timeout=90000)
     page.get_by_role("button", name="Add to portfolio").click()
     NAV(page, "Portfolio Lab")
-    page.get_by_text("is worth").wait_for(timeout=60000)
+    page.get_by_text("My portfolio is worth").wait_for(timeout=60000)
     page.get_by_text("Your portfolio is not sent anywhere").wait_for()
     assert any(ENGINE.search(u) for _, u, _ in sent)
     odd = [x for x in sent if x[0] not in ("GET", "HEAD") or x[2] or not x[1].startswith((URL, "blob:" + URL, "data:"))]

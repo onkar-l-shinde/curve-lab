@@ -18,13 +18,13 @@ from fastapi.staticfiles import StaticFiles
 from backend.api import calc as C
 from backend.api import models as M
 from backend.api import service as S
-from backend.config import AUTO_REFRESH, RATE_LIMIT_PER_MIN, REFRESH_HOURS, STATIC, VALIDATION_MODE, MAX_HEAVY
+from backend.config import AUTO_REFRESH, MODEL_VERSION, RATE_LIMIT_PER_MIN, REFRESH_HOURS, STATIC, VALIDATION_MODE, MAX_HEAVY
 from backend.datafeed.store import DataUnavailable, store
 from backend.validation import checks
 
 log = logging.getLogger("curvelab")
 _vlock = threading.Lock()
-MAX_BODY = 256 * 1024
+MAX_BODY = 512 * 1024  # a full portfolio with long names and descriptions is about 400 KB
 
 
 @lru_cache(maxsize=2)
@@ -56,7 +56,7 @@ async def lifespan(app):
         t.cancel()
 
 
-app = FastAPI(title="Curve Lab API", version="1.0.0", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+app = FastAPI(title="Curve Lab API", version=MODEL_VERSION, lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 _hits: dict[str, deque] = defaultdict(deque)
 # Large calculations take turns. Running several at once is no faster on one small CPU, and their
@@ -69,7 +69,7 @@ HEAVY = ("/api/pca", "/api/forwards", "/api/curve/fit", "/api/download")
 async def guard(req: Request, call_next):
     if req.url.path.startswith("/api/") and req.url.path != "/api/health":
         if int(req.headers.get("content-length") or 0) > MAX_BODY:
-            return JSONResponse({"detail": "Request is too large (256 KB limit)"}, 413)
+            return JSONResponse({"detail": "Request is too large (512 KB limit)"}, 413)
         ip, now = req.client.host if req.client else "?", time.monotonic()
         q = _hits[ip]
         while q and q[0] < now - 60:
@@ -137,7 +137,7 @@ def validate():
 
 
 @app.post("/api/report.pdf")
-def report(q: M.ReverseIn):
+def report(q: M.ReportIn):
     asof, pdf = C.report(q)
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="curvelab-risk-report-{asof}.pdf"'})
 

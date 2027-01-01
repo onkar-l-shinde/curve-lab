@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import Chart from "@/components/Chart";
-import { Adv, Btn, DateIn, Finding, How, Info, Note, Num, Page, Panel, Seg, Select, Stat, Stats, Status, Table, Tex, useAdv } from "@/components/ui";
+import { Adv, Answer, Btn, DateIn, Finding, How, Info, Note, Num, Page, Panel, Results, Section, Seg, Select, Stat, Stats, Status, Table, Tex, useAdv } from "@/components/ui";
 import { useApi } from "@/lib/api";
-import { bp, day, num, pctS, rate, tone, usd, usdS } from "@/lib/format";
+import { SEMI } from "@/lib/exports";
+import { bp, day, num, pct, pctS, rate, tone, usd, usdS } from "@/lib/format";
+import { freeId, FULL } from "@/lib/lots";
 import { useApp } from "@/lib/store";
 import type { Meta } from "@/lib/types";
 
@@ -23,15 +25,22 @@ export default function Bond() {
 function Tool({ today }: { today: string }) {
   const { holdings, setHoldings, name } = useApp(), adv = useAdv();
   const [f, set] = useState({ face: 10000, coupon: 4, maturity: plus(today, 10), settle: today, issue: "", freq: 2, daycount: "ACT/ACT", compounding: 2, mode: "yield", ytm: 4, clean: 100, zspread: 0, purchase_price: null as number | null });
-  const [shock, setShock] = useState(100), [added, setAdded] = useState(false);
-  const up = (p: Partial<typeof f>) => { set({ ...f, ...p }); setAdded(false); };
+  const [shock, setShock] = useState(100), [added, setAdded] = useState(false), [full, setFull] = useState(false);
+  const up = (p: Partial<typeof f>) => { set({ ...f, ...p }); setAdded(false); setFull(false); };
   const { data: r, error, loading, retry } = useApi<Res>("bond", { ...f, issue: f.issue || null }, 250);
   const g = r?.grid, at = g ? g.bp.indexOf(shock) : -1, P = r && at >= 0 ? g!.price[at] : null, dP = P !== null && r ? P - r.dirty : null;
   const keep = g ? g.bp.map((b, i) => [b, i]).filter(([b]) => b >= -400 && b <= 400 && b % 10 === 0) : [];
-  const D = shock / 1e4;
+  const D = shock / 1e4, i100 = g ? g.bp.indexOf(100) : -1, up100 = r && i100 >= 0 ? g!.price[i100] - r.dirty : null;
+  const add = () => {
+    const zero = !f.coupon || !f.freq; // as priced: a zero-coupon frequency ignores the coupon
+    const ok = setHoldings([...holdings, { id: freeId(holdings, (n) => `BOND-${n}`), description: `${zero ? 0 : f.coupon}% due ${f.maturity}`, face: f.face, coupon: zero ? 0 : f.coupon, maturity: f.maturity, issue: f.issue || null, freq: zero ? 0 : f.freq, purchase_price: f.purchase_price, market_price: f.mode === "price" ? f.clean : null, zspread: f.mode === "curve" ? f.zspread : f.mode === "yield" ? r!.zspread ?? 0 : 0 }], holdings.length ? undefined : "My portfolio");
+    setAdded(ok); setFull(!ok);
+  };
+  const about = { portfolio: `Single bond: ${usd(f.face)} face; ${f.coupon}% coupon; due ${f.maturity}; settlement ${f.settle}`, compounding: f.compounding === 2 ? SEMI : `Yield compounded ${f.compounding || "continuously"}${f.compounding ? " times a year" : ""}`, valuation: `Priced from ${{ yield: `a yield of ${f.ytm}%`, price: `a clean price of ${f.clean} per 100`, curve: `the Treasury curve plus ${f.zspread} bp` }[f.mode]}; ${f.daycount} day count` };
   return (
-    <Page title="Bond Pricer" adds="duration, convexity and DV01, a test of the duration shortcut, key-rate risk, the spread over Treasuries and full discounting" intro="Price a fixed-rate or zero-coupon Treasury and see exactly how it reacts to rates." actions={<><Btn onClick={() => up({ face: 10000, coupon: 4, settle: "2026-05-15", maturity: "2036-05-15", freq: 2, daycount: "ACT/ACT", compounding: 2, mode: "yield", ytm: 4, issue: "", purchase_price: null })}>Load textbook example</Btn>
-      <Btn disabled={!r || added} onClick={() => { setHoldings([...holdings, { id: `BOND-${holdings.length + 1}`, description: `${f.coupon}% due ${f.maturity}`, face: f.face, coupon: f.coupon, maturity: f.maturity, issue: f.issue || null, freq: f.coupon ? f.freq : 0, purchase_price: f.purchase_price, market_price: f.mode === "price" ? f.clean : null, zspread: f.mode === "curve" ? f.zspread : f.mode === "yield" ? r!.zspread ?? 0 : 0 }], holdings.length ? undefined : "My portfolio"); setAdded(true); }}>{added ? `Added to ${name || "portfolio"}` : "Add to portfolio"}</Btn></>}>
+    <Page title="Bond Pricer" adds="duration, convexity and DV01, a test of the duration shortcut, key-rate risk, the spread over Treasuries and full discounting" about={about} ask="What is this bond worth, and what happens to it if rates change?" actions={<><Btn onClick={() => up({ face: 10000, coupon: 4, settle: "2026-05-15", maturity: "2036-05-15", freq: 2, daycount: "ACT/ACT", compounding: 2, mode: "yield", ytm: 4, issue: "", purchase_price: null })}>Load textbook example</Btn>
+      <Btn disabled={!r || loading || !!error || added} onClick={add}>{added ? `Added to ${name || "portfolio"}` : "Add to portfolio"}</Btn></>}>
+      {full && <Note kind="warn">{FULL}</Note>}
       <div className="grid items-start gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
         <Panel title="Bond details">
           <div className="space-y-3">
@@ -50,7 +59,8 @@ function Tool({ today }: { today: string }) {
         <div className="min-w-0 space-y-4">
           {error ? <Status loading={false} error={error} retry={retry} /> : !r && <Status loading={loading} />}
           {f.freq === 0 && f.coupon > 0 && <Note kind="warn">Zero-coupon frequency is selected, so the coupon rate is ignored.</Note>}
-          {r && !error && <div className={`space-y-4 ${loading ? "opacity-60" : ""}`}>
+          {r && !error && <Results busy={loading}>
+            <Answer>This bond costs <b>{usd(r.dirty, 2)}</b> {f.settle === today ? "today" : `on ${day(f.settle)}`}{r.accrued > 0.005 && <>, including {usd(r.accrued, 2)} of accrued interest</>}, and yields {rate(r.ytm, 3)} if held to maturity.{up100 !== null && <> If its yield rose by one percentage point, its value would fall by about <b className="text-neg">{usd(Math.abs(up100))}</b> ({pct(Math.abs(up100) / r.dirty, 1)}).</>}</Answer>
             <Stats><Stat label="Dirty price" term="clean" value={usd(r.dirty, 2)} /><Stat label="Clean price" value={usd(r.clean, 2)} sub={`${num(r.price_pct, 4)} per 100`} /><Stat label="Accrued interest" term="accrued" value={usd(r.accrued, 2)} /><Stat label="Yield to maturity" term="ytm" value={rate(r.ytm, 3)} sub={`Current yield ${rate(r.current_yield, 3)}`} /><Stat label={Math.abs(r.premium) < 0.005 ? "Priced at par" : r.premium > 0 ? "Premium to par" : "Discount to par"} value={usd(Math.abs(r.premium), 2)} />
               {adv ? <><Stat label="Modified duration" term="modified" value={num(r.modified, 3)} sub={`Macaulay ${num(r.macaulay, 3)} yrs`} /><Stat label="Convexity" term="convexity" value={num(r.convexity, 2)} /><Stat label="DV01" term="dv01" value={usd(r.dv01, 3)} /></> : <Stat label="Years to maturity" value={num(r.years, 1)} sub={`${r.flows.length} payments left`} />}{r.gain && <Stat label="Unrealized gain" value={usdS(r.gain.unrealized, 2)} cls={tone(r.gain.unrealized)} sub="Clean price vs cost" />}</Stats>
             <Panel title="What if rates move?" sub="Full repricing at every step, not an approximation">
@@ -58,7 +68,8 @@ function Tool({ today }: { today: string }) {
               <div className="mt-3 grid items-end gap-4 sm:grid-cols-[1fr_140px]"><input type="range" aria-label="Rate change in basis points" min={-300} max={300} step={1} value={Math.max(-300, Math.min(300, shock))} onChange={(e) => setShock(+e.target.value)} className="w-full" /><Num label="Custom change" unit="bp" value={shock} min={-1000} max={1000} onChange={(v) => v !== null && setShock(Math.round(v))} /></div>
               {P !== null && dP !== null ? <div className="mt-3" aria-live="polite"><Finding>{shock === 0 ? <>With no change in yield, this bond is worth <b data-testid="shocked">{usd(P, 2)}</b>.</> : <>If this bond&apos;s yield {`${shock > 0 ? "rises" : "falls"} by ${Math.abs(shock) === 100 ? "one percentage point" : `${Math.abs(shock)} basis points`}`}, its estimated market value {dP < 0 ? "decreases" : "increases"} by <b className={tone(dP)}>{usd(Math.abs(dP), 2)}</b> ({pctS(dP / r.dirty)}) to <b data-testid="shocked">{usd(P, 2)}</b>, with everything else unchanged.</>}</Finding></div> : <Note kind="warn">That change would push the yield below the range this bond can be priced at.</Note>}
             </Panel>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <Section title="Why this price?" sub="The payments you will receive, and their value today" />
+            <div className={adv ? "grid gap-4 lg:grid-cols-2" : ""}>
               {adv && <Panel title="Price against yield" sub="The gap between the lines is convexity"><Chart title="Price against yield" x="value" xName="Change in yield, bp" yMin="auto" fmt={(v) => usd(v)} xFmt={(v) => bp(+v)} series={[{ name: "Full repricing", data: keep.map(([b, i]) => [b, g!.price[i]]) }, { name: "Duration only", dash: true, data: keep.map(([b, i]) => [b, g!.duration_only[i]]) }, { name: "With convexity", dash: true, data: keep.map(([b, i]) => [b, g!.with_convexity[i]]) }]} /></Panel>}
               {adv && <Panel flush title="How good is the shortcut?" sub="Error of each estimate against full repricing"><Table head={["Rate change", "Full repricing", "Duration only", "With convexity"]} rows={STEPS.filter((s) => g!.bp.includes(s)).map((s) => { const i = g!.bp.indexOf(s); return [bp(s), usd(g!.price[i], 2), usdS(g!.duration_only[i] - g!.price[i], 2), usdS(g!.with_convexity[i] - g!.price[i], 2)]; })} /></Panel>}
               {adv && <Panel title="What makes up today's value" sub={`Present value of each payment. ${usd(r.total_coupons)} of coupons and ${usd(r.principal)} of principal remain`}><Chart title="Present value by payment" cats={r.flows.map((x) => x.date)} xFmt={(v) => String(v).slice(0, 7)} fmt={(v) => usd(v)} series={[{ name: "Coupons", type: "bar", stack: "a", data: r.flows.map((x) => x.coupon * x.df) }, { name: "Principal", type: "bar", stack: "a", data: r.flows.map((x) => x.principal * x.df) }]} /></Panel>}
@@ -76,7 +87,7 @@ function Tool({ today }: { today: string }) {
               {r.final_period_simple && <p>Only one payment remains, so simple interest is used, following Treasury convention.</p>}
               <Adv><p>Payment dates are not adjusted for holidays. Yields are solved with Brent&apos;s method to 1e-14.</p></Adv>
             </How>
-          </div>}
+          </Results>}
         </div>
       </div>
     </Page>

@@ -122,11 +122,14 @@ def min_distance(book: Book, L: float, S: np.ndarray, lo, hi):
     diag = [{k: v for k, v in r.items() if k != "x"} for r in runs]
     if not good:
         return None, diag
-    d = C @ min(good, key=lambda r: r["distance"])["x"]
+    best = min(range(len(runs)), key=lambda i: runs[i]["distance"] if runs[i]["ok"] else np.inf)
+    d, scale = C @ runs[best]["x"], 1.0
     # Polish: rescale by a factor ~1 so the full-repricing loss equals the target to rounding.
     f = lambda k: float(-book.pnl(k * d)[0]) - L
     if f(0.99) < 0 < f(1.01):
-        d = d * brentq(f, 0.99, 1.01, xtol=1e-14)
+        scale = brentq(f, 0.99, 1.01, xtol=1e-14)
+        d = d * scale
+    diag[best] |= {"used": True, "scale": float(scale)}
     return np.clip(d, lo, hi), diag
 
 
@@ -182,7 +185,7 @@ def historical(st, book: Book, horizon: int, L: float, end: int, start: str | No
     ep, n_ep = episodes(h["start"], h["end"], loss, L)
     cnt, edges = np.histogram(-loss, bins=60)
     return {"n_windows": n, "n_breaches": k, "frequency": k / n, "n_independent": ni, "k_independent": ki,
-            "independent_frequency": ki / ni, "wilson95": wilson(ki, ni), "excluded": h["excluded"],
+            "independent_frequency": ki / ni, "wilson95": wilson(ki, ni), "excluded": h["excluded"], "excluded_why": h["why"],
             "first": str(h["start"][0].date()), "last": str(h["end"][-1].date()),
             "worst": {"loss": float(loss[j]), "loss_pct": float(loss[j] / book.value), "start": str(h["start"][j].date()),
                       "end": str(h["end"][j].date()), "shock_bp": h["d"][j].tolist()},

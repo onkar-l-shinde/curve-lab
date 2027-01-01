@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 
+MODEL_VERSION = "1.1.0"  # raise when a method changes a number; METHODOLOGY.md lists what changed
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.getenv("CURVELAB_DATA_DIR", ROOT / "data"))
 RAW, PROCESSED, META = DATA / "raw", DATA / "processed", DATA / "metadata"
@@ -9,6 +10,7 @@ STATIC = Path(os.getenv("CURVELAB_STATIC_DIR", ROOT / "frontend" / "out"))
 AUTO_REFRESH = os.getenv("CURVELAB_AUTO_REFRESH", "1") == "1"
 REFRESH_HOURS = float(os.getenv("CURVELAB_REFRESH_HOURS", "6"))
 RATE_LIMIT_PER_MIN = int(os.getenv("CURVELAB_RATE_LIMIT_PER_MIN", "240"))
+MAX_HOLDINGS = 500  # positions in one portfolio; the same number as MAX_ROWS in frontend/lib/lots.ts
 MAX_HEAVY = int(os.getenv("CURVELAB_MAX_HEAVY", "1"))  # large calculations allowed at the same time
 # "live" recomputes validation when data changes; "cached" serves the saved run (small servers).
 VALIDATION_MODE = os.getenv("CURVELAB_VALIDATION", "live")

@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.config import MAX_HOLDINGS
+
 Num = dict(allow_inf_nan=False)
 
 
@@ -15,6 +17,7 @@ class Strict(BaseModel):
 
 class Holding(Strict):
     id: str = Field(min_length=1, max_length=40)
+    lot: str = Field("", max_length=20, description="tells separate purchases of one security apart")
     description: str = Field("", max_length=120)
     face: float = Field(gt=0, le=1e11, **Num)
     coupon: float = Field(ge=0, le=25, **Num, description="annual rate, percent")
@@ -26,9 +29,13 @@ class Holding(Strict):
     market_price: float | None = Field(None, gt=0, le=1000, **Num)
     zspread: float = Field(0, ge=-2000, le=10000, **Num, description="bp")
 
+    @property
+    def label(self) -> str:
+        return f"{self.id} (lot {self.lot})" if self.lot else self.id
+
 
 class PortfolioIn(Strict):
-    holdings: list[Holding] = Field(min_length=1, max_length=100)
+    holdings: list[Holding] = Field(min_length=1, max_length=MAX_HOLDINGS)
     asof: dt.date | None = None
 
 
@@ -55,6 +62,11 @@ class ReverseIn(PortfolioIn):
     max_move: float = Field(1000, ge=25, le=2000)
     allow_negative: bool = True
     hist_start: dt.date | None = None
+
+
+class ReportIn(ReverseIn):
+    name: str = Field("", max_length=80)
+    target_source: Literal["entered", "half"] = "entered"
 
 
 class ReplayIn(PortfolioIn):

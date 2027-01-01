@@ -5,7 +5,7 @@ import numpy as np
 
 from backend.config import KEY
 from backend.curves.engine import TAU, shocked
-from backend.portfolios.book import Book
+from backend.portfolios.book import KB, Book
 from backend.stress_testing.reverse import TWIST
 
 UNIVERSE = [0.5, 1, 2, 3, 5, 7, 10, 20, 30]
@@ -30,20 +30,23 @@ def optimise(st, book: Book, objective: str, target_duration=None, max_dv01=None
     curve, base = book.curve, book.base
     n = len(KEY)
     scen = stress_bp + stress_slope * TWIST
-    pack = np.vstack([np.eye(n), -np.eye(n), scen])
-    names, kinds, inc, dur_kr, stress, mats, flows = [], [], [], [], [], [], []
+    # The same bumps as Book.risk, so DV01 here equals DV01 in the Portfolio Lab.
+    pack = np.vstack([np.ones(n), -np.ones(n), KB * np.eye(n), -KB * np.eye(n), scen])
+    dv = lambda v: (v[1] - v[0]) / 2
+    kr_of = lambda v: (v[2 + n:2 + 2 * n] - v[2:2 + n]) / (2 * KB)
+    names, kinds, inc, dur, dur_kr, stress, mats, flows = [], [], [], [], [], [], [], []
     hp = book.pnl_pos(pack) / book.by_pos
     for i, p in enumerate(book.pos):
         names.append(p.description or p.id); kinds.append("held"); mats.append(float(book.fl[i].t[-1]))
-        inc.append(p.bond.face * p.bond.coupon / book.by_pos[i]); dur_kr.append((hp[n:2 * n, i] - hp[:n, i]) / 2); stress.append(hp[-1, i])
+        inc.append(p.bond.face * p.bond.coupon / book.by_pos[i]); dur.append(dv(hp[:, i])); dur_kr.append(kr_of(hp[:, i])); stress.append(hp[-1, i])
         flows.append((book.fl[i].t, book.fl[i].cf / book.by_pos[i]))
     for M in UNIVERSE:
         if M <= curve.max_t[0]:
             y, t, cf, v = par_unit(curve, base, M, pack)
             names.append(f"New {M:g}-year Treasury at par"); kinds.append("new"); mats.append(M); inc.append(y if M > 0.5 else y)
-            dur_kr.append((v[n:2 * n] - v[:n]) / 2); stress.append(v[-1]); flows.append((t, cf))
-    names.append("Cash"); kinds.append("cash"); mats.append(0.0); inc.append(0.0); dur_kr.append(np.zeros(n)); stress.append(0.0); flows.append((np.zeros(0), np.zeros(0)))
-    inc, K, stress, mats = np.array(inc), np.array(dur_kr), np.array(stress), np.array(mats)
+            dur.append(dv(v)); dur_kr.append(kr_of(v)); stress.append(v[-1]); flows.append((t, cf))
+    names.append("Cash"); kinds.append("cash"); mats.append(0.0); inc.append(0.0); dur.append(0.0); dur_kr.append(np.zeros(n)); stress.append(0.0); flows.append((np.zeros(0), np.zeros(0)))
+    inc, dur, K, stress, mats = np.array(inc), np.array(dur), np.array(dur_kr), np.array(stress), np.array(mats)
     N, m = len(names), len(book.pos)
     w0 = np.r_[book.by_pos, np.zeros(N - m - 1), cash]
     total = float(w0.sum())
@@ -51,7 +54,7 @@ def optimise(st, book: Book, objective: str, target_duration=None, max_dv01=None
     x = cp.Variable(N, nonneg=True)
     x0 = w0 / total
     kr = K.T @ x  # DV01 by tenor per $1 of wealth
-    D = 1e4 * cp.sum(kr)  # effective duration
+    D = 1e4 * (dur @ x)  # effective duration
     cons, tags = [], []
 
     def add(c, tag):
@@ -83,7 +86,7 @@ def optimise(st, book: Book, objective: str, target_duration=None, max_dv01=None
     elif objective == "flatten_krd":
         obj = 1e2 * cp.sum_squares(1e4 * (kr - cp.sum(kr) / n)) + 1e-3 * trade
         if target_duration is None:
-            add(D >= 0.8 * 1e4 * float((K.T @ x0).sum()), "at least 80% of current duration is kept")
+            add(D >= 0.8 * 1e4 * float(dur @ x0), "at least 80% of current duration is kept")
     elif objective == "min_stress":
         obj = -(stress @ x) * 100 + 1e-3 * trade
     elif objective == "min_variance":
@@ -110,7 +113,7 @@ def optimise(st, book: Book, objective: str, target_duration=None, max_dv01=None
     w[w < 1e-6 * total] = 0
 
     def stats(v):
-        d = float((K.T @ v).sum())
+        d = float(dur @ v)
         s = v.sum()
         return {"value": float(s), "dv01": d, "duration": d / s * 1e4 if s else 0, "income": float(inc @ v), "stress_loss": float(-(stress @ v)),
                 "krdv01": (K.T @ v).tolist(), "avg_maturity": float(mats @ v / s) if s else 0}

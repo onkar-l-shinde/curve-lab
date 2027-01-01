@@ -10,6 +10,8 @@
 - [x] Backend, frontend and browser tests
 - [x] Container and CI, passing on GitHub
 - [x] Published on GitHub Pages at https://curve-lab.app, with the browser tests passing against that address
+- [x] Fixes from the review of 31 December 2026: portfolio limit, repeated securities, results that belong to another portfolio, report target, import counts, small moves, file descriptions, phone cards
+- [x] Portfolio limit raised from 100 to 500, with pages, search and grouped charts
 - [x] Documentation, case studies, launch material
 
 ## Ideas

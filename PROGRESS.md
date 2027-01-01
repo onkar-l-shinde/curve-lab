@@ -21,4 +21,6 @@
 - Standard and Advanced looked the same on several pages. They now differ on every page, and a test enforces it.
 - Excel files that mark cells as numbers lost their date and percent formats on import. Fixed.
 - The Content Security Policy blocked chart image downloads. Fixed.
+- Old results stayed readable under a new portfolio's name while it was being calculated. Results now know which portfolio they belong to, and a test reads every painted frame.
+- The report replaced an impossible loss target without saying so. It now asks first.
 - The 10Y gap to the Federal Reserve curve was traced to input securities.

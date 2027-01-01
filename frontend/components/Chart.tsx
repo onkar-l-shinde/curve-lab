@@ -1,27 +1,33 @@
 "use client";
 import { BarChart, HeatmapChart, LineChart, ScatterChart } from "echarts/charts";
-import { DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, TitleComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { download, toCsv } from "@/lib/csv";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { download } from "@/lib/csv";
+import { AboutPage, saveCsv, unitOf } from "@/lib/exports";
+import { largest } from "@/lib/long";
 import { useApp } from "@/lib/store";
 
-echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent, VisualMapComponent, CanvasRenderer, SVGRenderer]);
+echarts.use([BarChart, HeatmapChart, LineChart, ScatterChart, DataZoomComponent, GridComponent, LegendComponent, MarkLineComponent, TitleComponent, TooltipComponent, VisualMapComponent, CanvasRenderer, SVGRenderer]);
 
-export interface Series { name: string; data: (number | null)[] | [number | string, number | null][]; type?: "line" | "bar"; color?: number; colors?: string[]; dash?: boolean; stack?: string; step?: boolean; points?: boolean; negColor?: boolean }
+export interface Series { name: string; data: (number | null)[] | [number | string, number | null][]; type?: "line" | "bar"; color?: number; colors?: string[]; dash?: boolean; stack?: string; step?: boolean; points?: boolean; negColor?: boolean; /** Keeps its value until the next point (a policy rate). */ hold?: boolean }
 export interface ChartProps {
   title: string; height?: number; series: Series[]; cats?: (string | number)[]; x?: "value" | "time" | "category"; xName?: string; yName?: string;
   fmt?: (v: number | null) => string; xFmt?: (v: number | string) => string; zoom?: boolean; lines?: { at: number; label: string; axis?: "x" | "y" }[]; heat?: { x: string[]; y: string[]; z: number[][] }; yMin?: "auto" | number; file?: string; xMin?: number; xMax?: number;
+  /** Draws only this many bars, the largest, and states the total of the others. The table and the CSV keep every one. For one series of values that add up. */ top?: number;
 }
 const token = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 export default function Chart(p: ChartProps) {
   const el = useRef<HTMLDivElement>(null), inst = useRef<echarts.ECharts | null>(null);
   const theme = useApp((s) => s.theme);
-  const [table, setTable] = useState(false);
+  const [table, setTable] = useState(false), about = useContext(AboutPage);
   const fmt = p.fmt ?? ((v: number | null) => (v === null || v === undefined ? "–" : v.toLocaleString("en-US", { maximumFractionDigits: 3 })));
   const cat = p.x === "category" || (!!p.cats && p.x === undefined);
+
+  const cut = p.top && p.cats ? largest(p.cats, p.series[0].data as (number | null)[], p.top) : null;
+  const note = cut && `${p.top} largest of ${p.cats!.length}. All others together: ${fmt(cut.rest)}`;
 
   const option = () => {
     const c = { ink: token("--ink"), mute: token("--mute"), line: token("--line"), line2: token("--line2"), surface: token("--surface"), pos: token("--pos"), neg: token("--neg"), s: [1, 2, 3, 4].map((i) => token(`--s${i}`)) };
@@ -38,7 +44,8 @@ export default function Chart(p: ChartProps) {
     }
     return {
       animation: false, textStyle: font, color: c.s,
-      grid: { left: 8, right: 16, top: p.series.length > 1 ? 34 : 14, bottom: (p.zoom ? 46 : 6) + (p.xName ? 18 : 0), outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
+      title: note ? { text: note, left: 0, top: 0, padding: 0, textStyle: { ...font, fontSize: 12, fontWeight: "normal", color: c.ink } } : undefined,
+      grid: { left: 8, right: 16, top: note || p.series.length > 1 ? 34 : 14, bottom: (p.zoom ? 46 : 6) + (p.xName ? 18 : 0), outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
       legend: p.series.length > 1 ? { top: 0, left: 0, itemWidth: 16, itemHeight: 8, itemGap: 16, textStyle: { ...font, fontSize: 12, color: c.ink }, type: "scroll" } : undefined,
       tooltip: { ...tip, trigger: "axis", confine: true, axisPointer: { type: p.series.some((s) => s.type === "bar") ? "shadow" : "line", lineStyle: { color: c.mute }, shadowStyle: { color: c.line, opacity: 0.4 } },
         formatter: (qs: { axisValue: string | number; axisValueLabel: string; seriesName: string; marker: string; value: number | [number, number] }[]) => {
@@ -46,14 +53,14 @@ export default function Chart(p: ChartProps) {
           return `<div style="color:${c.mute};margin-bottom:2px">${p.xFmt ? p.xFmt(p.x === "time" ? new Date(x0).toISOString().slice(0, 10) : x0) : p.x === "time" ? new Date(x0).toISOString().slice(0, 10) : qs[0].axisValueLabel}</div>` +
             qs.map((q) => { const v = Array.isArray(q.value) ? q.value[1] : q.value; return v === null || v === undefined ? "" : `<div style="display:flex;justify-content:space-between;gap:16px"><span>${q.marker}${q.seriesName}</span><b>${fmt(v)}</b></div>`; }).join("");
         } },
-      xAxis: { type: cat ? "category" : p.x ?? "value", data: p.cats, min: p.xMin ?? (cat || p.x === "time" ? undefined : (v: { min: number }) => (v.min > 0 && v.min < 0.5 ? 0 : v.min)), max: p.xMax ?? (cat || p.x === "time" ? undefined : "dataMax"), ...axis, axisLabel: { ...font, hideOverlap: true, formatter: p.xFmt && p.x !== "time" ? (v: number | string) => p.xFmt!(v) : undefined }, splitLine: { show: false }, name: p.xName, nameLocation: "middle", nameGap: 26 },
+      xAxis: { type: cat ? "category" : p.x ?? "value", data: cut?.cats ?? p.cats, min: p.xMin ?? (cat || p.x === "time" ? undefined : (v: { min: number }) => (v.min > 0 && v.min < 0.5 ? 0 : v.min)), max: p.xMax ?? (cat || p.x === "time" ? undefined : "dataMax"), ...axis, axisLabel: { ...font, hideOverlap: true, ...(p.top && p.cats && p.cats.length > 10 ? { hideOverlap: false, interval: 0, rotate: 60, width: 84, overflow: "truncate" } : {}), formatter: p.xFmt && p.x !== "time" ? (v: number | string) => p.xFmt!(v) : undefined }, splitLine: { show: false }, name: p.xName, nameLocation: "middle", nameGap: 26 },
       yAxis: { type: "value", scale: p.yMin === "auto", min: typeof p.yMin === "number" ? p.yMin : undefined, ...axis, axisLine: { show: false }, axisLabel: { ...font, formatter: (v: number) => fmt(v) }, splitLine: { lineStyle: { color: c.line } } },
       dataZoom: p.zoom ? [{ type: "inside", zoomOnMouseWheel: "ctrl" }, { type: "slider", height: 18, bottom: 4, borderColor: c.line, fillerColor: `${c.s[0]}22`, handleStyle: { color: c.s[0] }, textStyle: font, showDetail: false, brushSelect: false }] : undefined,
       series: p.series.map((s, i) => {
         const col = c.s[s.color ?? i];
-        const bar = s.type === "bar";
+        const bar = s.type === "bar", data = cut ? cut.data : s.data;
         const marks = i === 0 && p.lines?.length ? { silent: true, symbol: "none", lineStyle: { color: c.ink, type: "dashed", width: 1 }, label: { ...font, color: c.ink, formatter: "{b}", position: "insideEndTop" }, data: p.lines.map((l) => ({ name: l.label, [l.axis === "x" ? "xAxis" : "yAxis"]: l.at, ...(l.axis === "x" ? { label: { position: "insideEndTop", rotate: 0, align: "left", padding: [0, 0, 0, 6] } } : {}) })) } : undefined;
-        return { name: s.name, type: s.type ?? "line", stack: s.stack, data: bar && s.negColor ? (s.data as (number | null)[]).map((v) => ({ value: v, itemStyle: { color: (v ?? 0) < 0 ? c.neg : c.pos } })) : s.data, connectNulls: false, showSymbol: s.points ?? false, symbol: s.dash ? "rect" : "circle", symbolSize: 7, step: s.step ? "end" : undefined, sampling: bar ? undefined : "lttb",
+        return { name: s.name, type: s.type ?? "line", stack: s.stack, data: bar && s.negColor ? (data as (number | null)[]).map((v) => ({ value: v, itemStyle: { color: (v ?? 0) < 0 ? c.neg : c.pos } })) : data, connectNulls: false, showSymbol: s.points ?? false, symbol: s.dash ? "rect" : "circle", symbolSize: 7, step: s.step ? "end" : undefined, sampling: bar ? undefined : "lttb",
           lineStyle: bar ? undefined : { width: 2, color: col, type: s.dash ? [6, 4] : "solid" }, itemStyle: { color: col, borderRadius: bar && !s.stack ? 2 : 0, borderColor: bar && s.stack ? c.surface : undefined, borderWidth: bar && s.stack ? 1 : 0 }, barMaxWidth: 34, barCategoryGap: "25%", markLine: marks };
       }),
     };
@@ -74,7 +81,10 @@ export default function Chart(p: ChartProps) {
     if (p.heat) return [[`${p.yName ?? ""} \\ ${p.xName ?? ""}`, ...p.heat.x], ...p.heat.z.map((r, j) => [p.heat!.y[j], ...r])];
     const m = new Map<string | number, (number | null)[]>();
     p.series.forEach((s, i) => s.data.forEach((d, j) => { const [k, v] = Array.isArray(d) ? d : [p.cats?.[j] ?? j, d]; if (!m.has(k)) m.set(k, p.series.map(() => null)); m.get(k)![i] = v; }));
-    return [[p.xName ?? (p.x === "time" ? "Date" : "Item"), ...p.series.map((s) => s.name)], ...[...m].map(([k, v]) => [k, ...v])];
+    const order = [...m]; // series can start on different dates, so put the combined rows in order
+    if (!cat) order.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    p.series.forEach((s, i) => { if (s.hold) order.forEach(([, v], j) => { if (v[i] === null && j) v[i] = order[j - 1][1][i]; }); });
+    return [[p.xName ?? (p.x === "time" ? "Date" : "Item"), ...p.series.map((s) => s.name)], ...order.map(([k, v]) => [k, ...v])];
   };
   const name = p.file ?? p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const save = (type: "png" | "svg") => {
@@ -96,11 +106,11 @@ export default function Chart(p: ChartProps) {
     <figure className="min-w-0">
       {table ? (
         <div key="table" className="overflow-auto" style={{ height: p.height ?? 280 }}><table className="t"><thead><tr>{rows()[0].map((h, i) => <th key={i}>{h}</th>)}</tr></thead><tbody>{rows().slice(1, 1001).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{j && typeof v === "number" ? fmt(v) : j ? v ?? "–" : p.xFmt && !p.heat ? p.xFmt(v!) : v}</td>)}</tr>)}</tbody></table></div>
-      ) : <div key="chart" ref={el} role="img" aria-label={`Chart: ${p.title}. Use the Table button below for the values.`} style={{ height: p.height ?? 280 }} />}
+      ) : <div key="chart" ref={el} role="img" aria-label={`Chart: ${p.title}. ${note ? `${note}. ` : ""}Use the Table button below for the values.`} style={{ height: p.height ?? 280 }} />}
       <figcaption className="mt-1 flex justify-end gap-3">
         {p.zoom && !table && <button type="button" className={link} onClick={() => inst.current?.dispatchAction({ type: "dataZoom", start: 0, end: 100 })}>Reset zoom</button>}
         <button type="button" className={link} aria-pressed={table} onClick={() => setTable(!table)}>{table ? "Chart" : "Table"}</button>
-        <button type="button" className={link} onClick={() => download(`curvelab-${name}.csv`, toCsv(rows()))}>CSV</button>
+        <button type="button" className={link} onClick={() => saveCsv(`curvelab-${name}.csv`, p.title, rows(), { units: unitOf(fmt(1)), ...about })}>CSV</button>
         <button type="button" className={link} onClick={() => save("png")}>PNG</button>
         <button type="button" className={link} onClick={() => save("svg")}>SVG</button>
       </figcaption>

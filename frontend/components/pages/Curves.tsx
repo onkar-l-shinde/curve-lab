@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Chart, { type Series } from "@/components/Chart";
-import { Btn, Check, DateIn, How, Info, Note, Page, Panel, Seg, Select, Status, Table, Tex, useAdv } from "@/components/ui";
+import { Answer, Btn, Check, DateIn, How, Info, Note, Page, Panel, Results, Section, Seg, Select, Status, Table, Tex, useAdv } from "@/components/ui";
 import { useApi } from "@/lib/api";
-import { download, toCsv } from "@/lib/csv";
-import { bp, day, num, rate } from "@/lib/format";
+import { saveCsv } from "@/lib/exports";
+import { bp, bps, day, num, rate } from "@/lib/format";
 import type { CurveRes, Meta } from "@/lib/types";
 
 type K = "par" | "zero" | "forward" | "df";
@@ -40,11 +40,14 @@ export default function Curves() {
     return kinds.flatMap((x, j) => [{ name: `${NAMES[x]} ${c.date}`, color: j, data: mk(c, x) }, ...(d ? [{ name: `${NAMES[x]} ${d.date}`, color: j, dash: true, data: mk(d, x) }] : [])]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c, d, kinds, diff, range]);
-  const df = kinds.includes("df");
+  const df = kinds.includes("df"), busy = a.loading || (!!cmp && b.loading);
+  const at = (x: CurveRes | undefined, t: string) => x?.rows.find((r) => r.tenor === t)?.par ?? null;
+  const first = c?.rows[0], end = c?.rows.at(-1), s210 = at(c, "10Y") !== null && at(c, "2Y") !== null ? (at(c, "10Y")! - at(c, "2Y")!) * 100 : null, was10 = at(d, "10Y") !== null && at(c, "10Y") !== null ? (at(c, "10Y")! - at(d, "10Y")!) * 100 : null;
+  const about = { market: c ? `US Treasury par yields observed ${c.date}${d ? ` and ${d.date}` : ""}` : undefined, compounding: `Par yields semiannual; zero and forward rates ${{ 0: "continuous", 1: "annual", 2: "semiannual", 4: "quarterly", 12: "monthly" }[m]}`, valuation: "Par yields are published by the US Treasury; other rates are derived by bootstrapping with shape-preserving cubic interpolation" };
   const pick = (x: K) => setKinds(x === "df" ? ["df"] : kinds.includes(x) ? (kinds.length > 1 ? kinds.filter((y) => y !== x) : kinds) : [...kinds.filter((y) => y !== "df"), x]);
   const T: Record<string, number> = { "1M": 1 / 12, "1.5M": 0.125, "2M": 1 / 6, "3M": 0.25, "4M": 1 / 3, "6M": 0.5, "1Y": 1, "2Y": 2, "3Y": 3, "5Y": 5, "7Y": 7, "10Y": 10, "20Y": 20, "30Y": 30 };
   return (
-    <Page title="Yield Curves" adds="forward rates, discount factors, a choice of compounding, and the Nelson-Siegel and Svensson model fits" intro="Par, zero, forward and discount curves built from official Treasury yields for any trading day since 1990.">
+    <Page title="Yield Curves" adds="forward rates, discount factors, a choice of compounding, and the Nelson-Siegel and Svensson model fits" about={about} ask="What does the US government pay to borrow, for each length of time?" intro="Built from official Treasury yields for any trading day since 1990.">
       <Panel>
         <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <DateIn label="Curve date" value={date || meta?.last || ""} min={meta?.first} max={meta?.last} onChange={setDate} hint={c && !c.exact ? `No observation that day; showing ${day(c.date)}` : undefined} />
@@ -55,16 +58,18 @@ export default function Curves() {
       </Panel>
       {!c && <Status loading={a.loading} error={a.error} retry={a.retry} what="Building curves" />}
       {a.error && c && <Status loading={false} error={a.error} />}{b.error && <Status loading={false} error={b.error} />}
-      {c && <>
+      {c && <Results busy={busy} what="Building curves">
+        {first && end && <Answer>On {day(c.date)}, Treasury yields ran from <b>{rate(first.par)}</b> for {first.tenor.replace("M", " months").replace("Y", " years").replace(/^1 (month|year)s/, "1 $1")} to <b>{rate(end.par)}</b> for {end.tenor.replace("Y", " years")}.{s210 !== null && (Math.abs(s210) < 0.5 ? " The 10-year and 2-year yields were equal." : <> The 10-year yield was {bps(s210)} basis points {s210 > 0 ? "above" : "below"} the 2-year{s210 < 0 ? ", an inverted curve" : ""}.</>)}{d && was10 !== null && <> Compared with {day(d.date)}, the 10-year yield was <b>{Math.abs(was10) < 0.5 ? "unchanged" : `${bps(was10)} basis points ${was10 > 0 ? "higher" : "lower"}`}</b>.</>}</Answer>}
         <Panel title="Curves" sub={`Derived from Treasury observations of ${day(c.date)}`} right={<><div role="group" aria-label="Curves shown" className="flex flex-wrap gap-1">{(Object.keys(NAMES) as K[]).filter((x) => adv || x === "par" || x === "zero").map((x) => <button key={x} type="button" aria-pressed={kinds.includes(x)} onClick={() => pick(x)} className={`rounded border px-2 py-0.5 text-xs ${kinds.includes(x) ? "border-accent bg-tint font-semibold text-accent" : "border-line2 text-mute"}`}>{NAMES[x]}</button>)}</div><Seg label="Maturity range" value={range} onChange={setRange} options={RANGES} />{d && <Check label="Show change" checked={diff} onChange={setDiff} />}</>}>
           <Chart title="Treasury curves" height={360} x="value" xName="Maturity, years" yMin="auto" zoom fmt={(v) => (df ? num(v, 4) : diff && d ? bp(v, 1) : rate(v, 3))} xFmt={(v) => `${Number(Number(v).toFixed(2))}`} series={series} />
           <div className="mt-2 space-y-1 text-[13px] text-mute">{kinds.map((x) => <p key={x}><b className="font-medium text-ink">{NAMES[x]}.</b> {TEXT[x]}</p>)}</div>
         </Panel>
         {c.missing.length > 0 && <Note>Not published on this date: {c.missing.join(", ")}. {c.max_t < 30 ? `Curves stop at ${c.max_t} years; nothing is extrapolated. ` : ""}{c.min_t > 1 / 12 ? `Below ${Math.round(c.min_t * 12)} months the shortest yield is held flat.` : ""}</Note>}
-        <Panel flush title="Published maturities" sub={adv ? "Par yields are observed. Zero rates, forwards and discount factors are calculated. Forward covers the period since the previous row." : `Par yields are observed. Zero rates are calculated${m === 2 ? "" : ", using the compounding chosen in Advanced"}.`} right={<Btn small onClick={() => download(`curvelab-curve-${c.date}.csv`, toCsv([["maturity", "years", "par_yield_pct_observed", "zero_rate_pct", "forward_rate_pct", "discount_factor", "change_1d_bp", "change_1w_bp", "change_1m_bp"], ...c.rows.map((r) => [r.tenor, r.t, r.par, r.zero, r.forward, r.df, r.chg_day, r.chg_week, r.chg_month])]))}>Download CSV</Btn>}>
+        <Panel flush title="Published maturities" sub={adv ? "Par yields are observed. Zero rates, forwards and discount factors are calculated. Forward covers the period since the previous row." : `Par yields are observed. Zero rates are calculated${m === 2 ? "" : ", using the compounding chosen in Advanced"}.`} right={<Btn small onClick={() => saveCsv(`curvelab-curve-${c.date}.csv`, "Treasury curve", [["maturity", "years", "par_yield_pct_observed", "zero_rate_pct", "forward_rate_pct", "discount_factor", "change_1d_bp", "change_1w_bp", "change_1m_bp"], ...c.rows.map((r) => [r.tenor, r.t, r.par, r.zero, r.forward, r.df, r.chg_day, r.chg_week, r.chg_month])], { ...about, units: "Rates in percent; changes in basis points; years to maturity; discount factor per dollar" })}>Download CSV</Btn>}>
           <Table head={["Maturity", <span key="p" className="inline-flex gap-1">Par yield <Info term="par" /></span>, <span key="z" className="inline-flex gap-1">Zero rate <Info term="zero" /></span>, ...(adv ? [<span key="f" className="inline-flex gap-1">Forward <Info term="forward" /></span>, <span key="d" className="inline-flex gap-1">Discount factor <Info term="df" /></span>] : []), "1 day", "1 week", "1 month"]} rows={c.rows.map((r) => [r.tenor, rate(r.par), rate(r.zero, 3), ...(adv ? [rate(r.forward, 3), num(r.df, 6)] : []), bp(r.chg_day), bp(r.chg_week), bp(r.chg_month)])} />
         </Panel>
-      </>}
+      </Results>}
+      {tl.data && <Section title="What if this were another time?" sub="Move through every month since 1990" />}
       {tl.data && <Panel title="The curve through time" sub="Observed month-end par yields" right={<span className="font-mono text-sm font-medium">{day(tl.data.dates[k])}</span>}>
         <Chart title="Par curve through time" height={260} x="value" xName="Maturity, years" yMin={0} fmt={(v) => rate(v)} xFmt={(v) => `${Number(Number(v).toFixed(2))}`} xMin={0} xMax={30} series={[{ name: tl.data.dates[k], points: true, data: tl.data.tenors.map((t, j) => [T[t], tl.data!.y[k][j]] as [number, number | null]).filter((x) => x[1] !== null) }, { name: `Latest (${tl.data.dates[last]})`, color: 1, dash: true, data: tl.data.tenors.map((t, j) => [T[t], tl.data!.y[last][j]] as [number, number | null]).filter((x) => x[1] !== null) }]} />
         <div className="mt-2 flex items-center gap-3"><Btn small onClick={() => { if (!play && k >= last) setI(0); setPlay(!play); }}>{play ? "Pause" : "Play"}</Btn><input type="range" aria-label="Month" min={0} max={last} value={k} onChange={(e) => { setPlay(false); setI(+e.target.value); }} className="w-full" /><Btn small onClick={() => { setDate(tl.data!.dates[k]); scrollTo({ top: 0, behavior: "smooth" }); }}>Analyze this date</Btn></div>

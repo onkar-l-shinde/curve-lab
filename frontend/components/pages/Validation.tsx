@@ -1,6 +1,6 @@
 "use client";
 import Chart from "@/components/Chart";
-import { Finding, How, Note, Page, Panel, Pass, Stat, Stats, Status, Table, useAdv } from "@/components/ui";
+import { Answer, How, Note, Page, Panel, Pass, Stat, Stats, Status, Table, useAdv } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { day, num, rate, sci } from "@/lib/format";
 
@@ -15,11 +15,11 @@ const M: Record<string, string> = { dirty: "Dirty price, per 100", accrued: "Acc
 const b = (v: number) => num(v, 2);
 export default function Validation() {
   const { data: v, error, loading, retry } = useApi<V>("validation"), adv = useAdv();
-  if (!v) return <Page title="Check the Math" intro="Every check below is computed, not written by hand."><Status loading={loading} error={error} retry={retry} what="Running checks" /></Page>;
+  if (!v) return <Page title="Check the Math" ask="Can I trust these numbers?"><Status loading={loading} error={error} retry={retry} what="Running checks" /></Page>;
   const all = [v.par.pass, ...(v.quantlib?.rows.map((x) => x.pass) ?? []), ...v.numerical.map((x) => x.pass)], g = v.gsw, src = g?.sources;
   return (
-    <Page title="Check the Math" adds="every individual check with its error and tolerance, and comparisons by maturity" intro="Evidence for and against the numbers in this application, computed by the engine each time the data changes, not written by hand.">
-      <Finding><b>{all.filter(Boolean).length} of {all.length}</b> pass/fail checks pass. {g && <>Against the Federal Reserve&apos;s independent curve, our zero rates differ by {num(g.recent.mad, 1)} bp on average over the latest 250 days, and {num(g.mad, 1)} bp since 1990.</>}</Finding>
+    <Page title="Check the Math" adds="every individual check with its error and tolerance, and comparisons by maturity" ask="Can I trust these numbers?" intro="Evidence for and against them, computed by the engine each time the data changes, not written by hand.">
+      <Answer><b>{all.filter(Boolean).length} of {all.length}</b> pass/fail checks pass. {g && <>Against the Federal Reserve&apos;s independent curve, our zero rates differ by {num(g.recent.mad, 1)} bp on average over the latest 250 days, and {num(g.mad, 1)} bp since 1990.</>}</Answer>
       <p className="text-xs text-mute">Computed {v.computed_at.replace("T", " ").replace("+00:00", " UTC")} on Treasury data through {day(v.data_through)}. Internal checks show the code is consistent with itself. Only external checks show agreement with someone else&apos;s work. Neither proves a model right.</p>
       {!adv && <Panel flush title="What was checked"><Table head={["Question", "Compared with", "Result"]} rows={[
         ["Is the bond arithmetic right?", v.quantlib ? `QuantLib, ${v.quantlib.n} bonds` : "QuantLib (not installed)", v.quantlib ? <Pass key="q" ok={v.quantlib.rows.every((x) => x.pass)} /> : "–"],

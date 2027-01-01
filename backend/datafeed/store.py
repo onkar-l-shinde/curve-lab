@@ -108,7 +108,22 @@ class Store:
             inwin = s0 >= pd.Timestamp(start)
         else:
             inwin = np.ones(len(d), bool)
-        return {"start": s0[ok & inwin], "end": s1[ok & inwin], "d": d[ok & inwin], "excluded": int((inwin & ~ok).sum())}
+        out = inwin & ~ok
+        return {"start": s0[ok & inwin], "end": s1[ok & inwin], "d": d[ok & inwin], "excluded": int(out.sum()), "why": self._why(K, d, out, h)}
+
+    def _why(self, K, d, out, h: int) -> str:
+        """Names the yields that were really missing, and when, for the windows left out."""
+        parts = []
+        for j, k in enumerate(KEY):
+            hit = out & np.isnan(d[:, j])
+            if not hit.any():
+                continue
+            row = np.flatnonzero(hit)
+            gone = [i for i in np.unique(np.r_[row, row + h]) if np.isnan(K[i, j])]
+            a, b = (f"{self.dates[i]:%b %Y}" for i in (gone[0], gone[-1])) if gone else ("", "")
+            unit = {"M": "month", "Y": "year"}[k[-1]]
+            parts.append((int(hit.sum()), f"the {k[:-1]}-{unit} yield was not published" + (f" on some days in {a}" if a and a == b else f" between {a} and {b}" if a else "")))
+        return " and ".join(t + (f" ({n:,} windows)" if len(parts) > 1 else "") for n, t in parts)
 
 
 _store: Store | None = None

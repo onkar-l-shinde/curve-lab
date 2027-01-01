@@ -14,7 +14,7 @@ Most bond calculators ask for a market move and return a loss. Curve Lab also wo
 |---|---|
 | Yield Curves | What are par, zero, forward and discount curves on any trading day since 1990? |
 | Bond Pricer | What is this bond worth, and how does it react to rates? |
-| Portfolio Lab | What are my value, income, duration, DV01, VaR and concentration? Excel and CSV import, CSV export |
+| Portfolio Lab | What are my value, income, duration, DV01, VaR and concentration? Excel and CSV import with repeated-security checks, CSV export |
 | **Reverse Stress Test** | What would make me lose $X? Parallel, twist, belly and minimum-statistical-distance scenarios, with historical matches |
 | Historical Simulator | How would 1994, 2008, 2013 or 2022 hit me? How would a strategy have done? What if I sell early? |
 | Risk Attribution | How much of my risk is level, slope or curvature (PCA)? |

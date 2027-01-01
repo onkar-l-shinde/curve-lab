@@ -142,7 +142,7 @@ def test_chart_exports_and_table(page):
     page.get_by_role("button", name="Table", exact=True).first.click()
     page.get_by_role("columnheader", name="Par yield (observed)").wait_for()
     page.get_by_role("button", name="Chart", exact=True).first.click()
-    for t, magic in (("PNG", b"\x89PNG"), ("SVG", b"<svg"), ("CSV", b'"Maturity')):
+    for t, magic in (("PNG", b"\x89PNG"), ("SVG", b"<svg"), ("CSV", b"# Curve")):
         with page.expect_download() as d:
             page.get_by_role("button", name=t, exact=True).first.click()
         ok = open(d.value.path(), "rb").read(9).startswith(magic)
@@ -156,10 +156,10 @@ def test_fed(page):
     page.get_by_text("target rate is").wait_for()
     text = page.locator("main").inner_text()
     assert f"{r['current']['low']:.2f}% to {r['current']['high']:.2f}%" in text
-    assert page.locator("main canvas, main svg").count()
+    page.locator("main canvas, main svg").first.wait_for()
     with page.expect_download() as d:
         page.get_by_role("button", name="Download CSV").click()
-    assert "decision_date" in open(d.value.path(), encoding="utf-8-sig").readline()
+    assert "\ndecision_date," in open(d.value.path(), encoding="utf-8-sig").read()
     page.wait_for_load_state("networkidle")  # leaving mid-load makes Firefox report cancelled scripts
     page.goto("/")
     page.get_by_text("Federal Reserve target rate").wait_for()

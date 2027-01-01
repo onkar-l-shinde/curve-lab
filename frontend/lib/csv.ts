@@ -1,3 +1,4 @@
+import { MAX_ROWS } from "./lots";
 import type { Holding } from "./types";
 
 /** Cells beginning with these characters can execute as formulas in spreadsheet programs. */
@@ -39,9 +40,8 @@ export function parseCsv(text: string): string[][] {
   return out.filter((r) => r.some((c) => c.trim() !== ""));
 }
 
-export const COLUMNS = ["SecurityID", "Description", "FaceValue", "CouponRate", "IssueDate", "MaturityDate", "PurchaseDate", "PurchasePrice", "CouponFrequency", "MarketPrice", "ZSpread"] as const;
-export const MAX_ROWS = 100;
-export const MAX_BYTES = 200 * 1024;
+export const COLUMNS = ["SecurityID", "Description", "FaceValue", "CouponRate", "IssueDate", "MaturityDate", "PurchaseDate", "PurchasePrice", "CouponFrequency", "MarketPrice", "ZSpread", "LotID"] as const;
+export const MAX_BYTES = 500 * 1024;
 
 export function isoDate(s: string): string | null {
   const t = s.trim();
@@ -88,7 +88,7 @@ export function toHolding(raw: Record<string, string>, asof: string): { holding?
   if (maturity && maturity <= asof) e.push(`Already matured on the valuation date (${asof})`);
   if (maturity && issue && issue >= maturity) e.push("IssueDate must be before MaturityDate");
   const h = { id, description: get("Description").slice(0, 120), face: face!, coupon: coupon!, maturity: maturity!, issue, freq: f, purchase_date: d("PurchaseDate", false),
-    purchase_price: n("PurchasePrice", false, 0.01, 1000), market_price: n("MarketPrice", false, 0.01, 1000), zspread: n("ZSpread", false, -2000, 10000) ?? 0 };
+    purchase_price: n("PurchasePrice", false, 0.01, 1000), market_price: n("MarketPrice", false, 0.01, 1000), zspread: n("ZSpread", false, -2000, 10000) ?? 0, ...(get("LotID") ? { lot: get("LotID").slice(0, 20) } : {}) };
   return e.length ? { errors: e } : { holding: h, errors: [] };
 }
 
@@ -97,12 +97,12 @@ const ALIAS: Record<string, (typeof COLUMNS)[number]> = {
   id: "SecurityID", cusip: "SecurityID", symbol: "SecurityID", security: "SecurityID", ticker: "SecurityID", isin: "SecurityID", name: "Description",
   face: "FaceValue", par: "FaceValue", parvalue: "FaceValue", faceamount: "FaceValue", paramount: "FaceValue", principal: "FaceValue",
   coupon: "CouponRate", couponpct: "CouponRate", interestrate: "CouponRate", maturity: "MaturityDate", matures: "MaturityDate", issue: "IssueDate", dated: "IssueDate",
-  cleanprice: "MarketPrice", currentprice: "MarketPrice", frequency: "CouponFrequency", spread: "ZSpread",
+  cleanprice: "MarketPrice", currentprice: "MarketPrice", frequency: "CouponFrequency", spread: "ZSpread", lot: "LotID", lotnumber: "LotID", taxlot: "LotID",
 };
 type Imported = { holdings: Holding[]; rejected: Rejected[]; fatal?: string };
 
 export function importCsv(text: string, asof: string): Imported {
-  if (text.length > MAX_BYTES) return { holdings: [], rejected: [], fatal: "The file is larger than 200 KB." };
+  if (text.length > MAX_BYTES) return { holdings: [], rejected: [], fatal: "The file is larger than 500 KB." };
   const first = text.split(/\r?\n/, 1)[0];
   return importRows(!first.includes(",") && first.includes("\t") ? text.split(/\r?\n/).map((l) => l.split("\t")).filter((r) => r.some((c) => c.trim())) : parseCsv(text), asof);
 }
@@ -128,5 +128,5 @@ export function importRows(all: string[][], asof: string): Imported {
   return { holdings, rejected };
 }
 
-export const holdingsCsv = (h: Holding[]) =>
-  toCsv([[...COLUMNS], ...h.map((x) => [x.id, x.description, x.face, x.coupon, x.issue, x.maturity, x.purchase_date, x.purchase_price, x.freq, x.market_price, x.zspread])]);
+export const holdingRows = (h: Holding[]): unknown[][] =>
+  ([[...COLUMNS], ...h.map((x) => [x.id, x.description, x.face, x.coupon, x.issue, x.maturity, x.purchase_date, x.purchase_price, x.freq, x.market_price, x.zspread, x.lot])]);

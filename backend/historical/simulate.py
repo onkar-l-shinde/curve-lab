@@ -303,5 +303,5 @@ def early_withdrawal(st, i: int, amount: float, plan_y: float, exit_y: float, ne
                     "median": float(np.median(tot)), "p05": p05, "worst": float(tot[j]), "worst_start": str(H["start"][j].date()),
                     "worst_end": str(H["end"][j].date()), "shortfall_p05": max(0.0, need - p05 - cash), "shortfall_worst": max(0.0, need - float(tot[j]) - cash),
                     "cash_buffer": max(0.0, need - float(tot[j])), "matured": not left.any()})
-    return {"strategies": out, "n_windows": len(H["d"]), "n_independent": len(H["d"][::h]), "excluded": H["excluded"], "window_days": h,
+    return {"strategies": out, "n_windows": len(H["d"]), "n_independent": len(H["d"][::h]), "excluded": H["excluded"], "excluded_why": H["why"], "window_days": h,
             "first": str(H["start"][0].date()), "last": str(H["end"][-1].date())}

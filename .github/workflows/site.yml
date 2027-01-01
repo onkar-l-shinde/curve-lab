@@ -27,7 +27,7 @@ jobs:
         run: |
           python -m scripts.build_site --serve 8100 &
           curl -s --retry 30 --retry-all-errors --retry-delay 1 -o /dev/null http://127.0.0.1:8100/
-          python -m pytest -q -o addopts= tests/e2e/test_browser_engine.py tests/e2e/test_core.py
+          python -m pytest -q -o addopts= tests/e2e/test_browser_engine.py tests/e2e/test_core.py tests/e2e/test_portfolio_safety.py
         env: { CURVELAB_URL: "http://127.0.0.1:8100", CURVELAB_STATIC_SITE: "1" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

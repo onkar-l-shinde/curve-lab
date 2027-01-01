@@ -89,14 +89,15 @@ $10,000 face, 4% semiannual coupon, 10 years: $10,858.43 at 3%, $10,000.00 at 4%
 
 | Suite | Tests | Result |
 |---|---|---|
-| Pricing, curves and data, portfolio risk | 48 | Pass |
-| Reverse stress and API | 18 | Pass |
-| Frontend (import rules, formatting) | 9 | Pass |
-| Browser, Microsoft Edge | 38 | Pass |
-| Browser, Firefox | 38 | Pass |
-| Browser, WebKit (Safari's engine) | 38 | Pass |
+| Pricing, curves and data, portfolio risk, Fed data | 57 | Pass |
+| Reverse stress and API | 19 | Pass |
+| Consistency between pages, reports and explanations | 15 | Pass |
+| Frontend (import rules, repeated securities, limits, long lists, formatting, file descriptions) | 25 | Pass |
+| Browser, Microsoft Edge | 54, and 6 more on the hosted copy | Pass |
+| Browser, Firefox | 54 | Pass |
+| Browser, WebKit (Safari's engine) | 54 | Pass |
 
-Run locally on Windows on 2026-12-30. Browser tests check that Standard and Advanced differ on all twelve pages, cover each at phone width, and fail on any script error or failed request. Safari on a real Apple device was not tested.
+Run locally on Windows on 2026-12-31. The consistency tests check that the optimizer and the Portfolio Lab report the same DV01, duration and key-rate risk, that the distance shown follows from the solver run used, and that skipped windows name the yield that was really missing. Browser tests check that Standard and Advanced differ on all twelve pages, cover each at phone width, and fail on any script error or failed request. Safari on a real Apple device was not tested.
 
 ## Not validated
 

@@ -38,7 +38,7 @@ def make_book(req) -> tuple[Book, int]:
     st = store()
     i = st.idx(req.asof)
     asof = st.dates[i].date()
-    pos = [Position(h.id, h.description, B.Bond(h.face, h.coupon / 100, h.maturity, h.freq if h.coupon else 0, h.issue),
+    pos = [Position(h.label, h.description, B.Bond(h.face, h.coupon / 100, h.maturity, h.freq if h.coupon else 0, h.issue),
                     h.purchase_date, h.purchase_price, h.market_price, h.zspread / 1e4) for h in req.holdings]
     return Book(pos, st.base(i), st.curve(i), asof), i
 
@@ -184,7 +184,7 @@ def portfolio_payload(req) -> dict:
         L = -bk.pnl(H["d"])
         q = {str(a): float(np.quantile(L, a)) for a in (.95, .99)}
         cnt, e = np.histogram(-L, 50)
-        var[str(h)] = {"var95": q["0.95"], "var99": q["0.99"], "es95": float(L[L >= q["0.95"]].mean()), "es99": float(L[L >= q["0.99"]].mean()), "n": len(L), "n_independent": len(L[::h]), "excluded": H["excluded"],
+        var[str(h)] = {"var95": q["0.95"], "var99": q["0.99"], "es95": float(L[L >= q["0.95"]].mean()), "es99": float(L[L >= q["0.99"]].mean()), "n": len(L), "n_independent": len(L[::h]), "excluded": H["excluded"], "excluded_why": H["why"],
                        "from": str(H["start"][0].date()), "to": str(H["end"][-1].date()), "counts": cnt, "edges": e}
     prin = sum(p.bond.face for p in bk.pos)
     return {"asof": bk.asof, "value": V, "principal": prin, "accrued": sum(f.accrued for f in bk.fl), "coupon_total": sum(float(f.coupon.sum()) for f in bk.fl), "coupon_12m": nxt,

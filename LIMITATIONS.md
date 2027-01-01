@@ -28,7 +28,8 @@
 
 **Operations**
 - Rate limiting is per process and held in memory.
-- The first calculation with your own numbers downloads about 36 MB and then takes a while to start (15 to 25 seconds on the development laptop, not counting the download). Old phones may not have enough memory; the market pages and example portfolios still work there.
+- A portfolio holds up to 500 positions. Above 50, lists are shown 50 at a time with a search; charts with a bar for each bond draw the 20 largest and state the total of the others, and their tables and CSV files keep every bond. Repeated securities are combined, kept as numbered lots or ignored, as the visitor chooses.
+- The first calculation with your own numbers downloads about 36 MB. On computers with a fast connection this starts quietly a few seconds after a tool opens; on phones and with data saver on, only once a field is used. It then takes a while to start (15 to 25 seconds on the development laptop, not counting the download). Old phones may not have enough memory; the market pages and example portfolios still work there.
 - The hosted copy uses slightly different library versions from the local one, because it is limited to those built for browsers. A test compares both on 21 calculations before each publish.
 
 Educational use only. Not investment advice.

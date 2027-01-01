@@ -23,7 +23,7 @@ def test_errors(client):
     assert client.get("/api/curve?date=1980-01-01").status_code == 422
     assert client.get("/api/nope").status_code == 404 and client.get("/api/forwards/x").status_code == 404
     assert client.post("/api/portfolio", json={"holdings": []}).status_code == 422
-    assert client.post("/api/portfolio", content="x" * 300000).status_code == 413
+    assert client.post("/api/portfolio", content="x" * 600000).status_code == 413
 
 
 def test_bond_reference(client):

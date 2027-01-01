@@ -30,5 +30,10 @@ table.t td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(
 table.t th:first-child, table.t td:first-child, table.t .l { text-align: left; font-family: var(--font-sans); }
 table.t tbody tr:hover { background: var(--sunken); }
 input[type="range"] { accent-color: var(--accent); }
+/* Results waiting to be replaced. Another portfolio's numbers are hidden at once; after a changed setting, only if the wait is noticeable. */
+[data-stale] { opacity: 0.5; filter: blur(6px); transition: opacity 0.15s, filter 0.1s; user-select: none; }
+[data-stale="settings"] { transition: opacity 0.15s 0.3s, filter 0.15s 0.4s; }
+[data-wait="settings"] { animation: appear 0.1s 0.3s both; }
+@keyframes appear { from { opacity: 0; } }
 .katex-display { overflow-x: auto; overflow-y: hidden; margin: 0.6em 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

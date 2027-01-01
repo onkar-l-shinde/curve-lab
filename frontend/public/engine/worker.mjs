@@ -32,7 +32,9 @@ async function start(app) {
   files.catch(() => {});
   const py = await loadPyodide({ indexURL: PY });
   await load(py, GROUPS.core);
-  py.unpackArchive(await files, "zip", { extractDir: APP });
+  const code = await files;
+  self.postMessage({ starting: true });
+  py.unpackArchive(code, "zip", { extractDir: APP });
   py.runPython(`import sys\nsys.path.insert(0, "${APP}")\nfrom backend.api.calc import dispatch`);
   return { py, dispatch: py.globals.get("dispatch") };
 }

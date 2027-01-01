@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from backend.api import models as M
 from backend.api import service as S
-from backend.config import KEY, LABELS
+from backend.config import KEY, LABELS, MODEL_VERSION
 from backend.curves.engine import QUOTE_T
 from backend.datafeed.fed import policy
 from backend.datafeed.store import DataUnavailable, store
@@ -29,7 +29,7 @@ def meta():
     s = store()
     age = (dt.date.today() - s.dates[-1].date()).days
     src = {k: {a: b for a, b in v.items() if a != "quality"} for k, v in s.meta.items()}
-    return {"first": str(s.dates[0].date()), "last": str(s.dates[-1].date()), "age_days": age, "stale": age > 5, "refresh_error": s.last_error is not None, "n": len(s.dates),
+    return {"model": MODEL_VERSION, "first": str(s.dates[0].date()), "last": str(s.dates[-1].date()), "age_days": age, "stale": age > 5, "refresh_error": s.last_error is not None, "n": len(s.dates),
             "retrieved_at": s.meta.get("treasury_par", {}).get("retrieved_at"), "sources": src, "coverage": s.meta.get("treasury_par", {}).get("quality", {}).get("tenor_coverage"),
             "events": [dict(zip(("key", "name", "start", "end"), e)) for e in H.EVENTS], "strategies": {k: v[0] for k, v in H.STRATEGIES.items()}, "objectives": A.OBJECTIVES, "tenors": KEY}
 
@@ -151,10 +151,10 @@ def fwd(spec: str):
     return _fwd(store().version, spec)
 
 
-def report(q: M.ReverseIn) -> tuple[str, bytes]:
+def report(q: M.ReportIn) -> tuple[str, bytes]:
     from backend.api.report import build_pdf  # imported on first use: large
     bk, r = _reverse(q)
-    return str(bk.asof), build_pdf(store(), bk, S.clean(S.portfolio_payload(q)), S.clean(r))
+    return str(bk.asof), build_pdf(bk, S.clean(S.portfolio_payload(q)), S.clean(r), q)
 
 
 GET = {"meta": meta, "fed": fed, "curve": curve, "curve/fit": curve_fit, "timeline": timeline, "demos": demos, "pca": pca}
@@ -168,7 +168,7 @@ def dispatch(path: str, body: str | None = None) -> tuple[int, str, bytes]:
     route, _, query = path.partition("?")
     try:
         if route == "report.pdf":
-            return 200, "application/pdf", report(M.ReverseIn.model_validate_json(body or ""))[1]
+            return 200, "application/pdf", report(M.ReportIn.model_validate_json(body or ""))[1]
         if route == "download/par-yields.csv":
             return 200, "text/csv", par_csv().encode()
         if route.startswith("forwards/"):

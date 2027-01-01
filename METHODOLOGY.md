@@ -22,17 +22,18 @@ Schedules run backwards from maturity with the month-end rule. t_k = (w + k)/f, 
 A supplied market price fixes each bond's Z-spread, which is then constant in scenarios. Shocks apply to par yields at ten key maturities (3M to 30Y), are interpolated linearly to the published ones, and the curve is rebuilt.
 - DV01 = [V(−1bp) − V(+1bp)]/2. Effective duration = 10⁴·DV01/V. Convexity uses ±25 bp.
 - Key-rate DV01 uses 0.1 bp bumps rescaled to 1 bp. Larger single-point bumps make PCHIP's non-linearity visible.
+- The optimizer uses the same parallel and key-rate bumps, so its "Now" column equals the Portfolio Lab.
 - IRR solves Σ CF(1 + r/2)^(−2t) = V for all flows together.
 - VaR and expected shortfall are quantiles and tail means of full-repricing losses under past h-day yield changes.
 
 ## 5. Reverse stress testing
 **Shapes.** Parallel; twist τ(T), with −1 at 3M, 0 at 5Y and +1 at 30Y, linear in log maturity on each side; flattening −τ; belly 1−|τ|. For each, the smallest k ≥ 0 with loss(k·s) = L is bracketed on a 160-step grid, then solved with Brent's method.
 
-**Minimum statistical distance.** min ΔY′Σ⁻¹ΔY subject to V(Y+ΔY) − V(Y) ≤ −L and per-maturity limits. With Σ = CC′ and ΔY = Cx the objective is |x|². SLSQP runs from a linear solution and from each feasible shape, with gradients by repricing. The result is rescaled so the loss matches exactly. For long-only bonds V is close to convex in yields (interpolation adds small departures), so the set of moves with V ≤ V₀ − L is close to convex and the minimum should be unique. Multiple starts check this in practice.
+**Minimum statistical distance.** min ΔY′Σ⁻¹ΔY subject to V(Y+ΔY) − V(Y) ≤ −L and per-maturity limits. With Σ = CC′ and ΔY = Cx the objective is |x|². SLSQP runs from a linear solution and from each feasible shape, with gradients by repricing. The converged run with the smallest distance is used and then rescaled so the loss matches exactly; the distance shown is the one after rescaling, and both are listed in the solver diagnostics. For long-only bonds V is close to convex in yields (interpolation adds small departures), so the set of moves with V ≤ V₀ − L is close to convex and the minimum should be unique. Multiple starts check this in practice.
 
 Σ is the Ledoit-Wolf estimate from daily changes times the horizon, assuming no serial correlation. The first-order Gaussian tail probability Φ(−d) is shown in Advanced mode as a model property only.
 
-**History.** Actual h-day changes are applied to today's book. The nearest windows minimise Mahalanobis distance to the scenario; overlapping matches are dropped. The frequency uses all windows; the 95% Wilson interval uses every h-th window. Breaches that overlap in time form one episode.
+**History.** Actual h-day changes are applied to today's book. The nearest windows minimise Mahalanobis distance to the scenario; overlapping matches are dropped. The frequency uses all windows; the 95% Wilson interval uses every h-th window. Breaches that overlap in time form one episode. A window is left out when a yield the portfolio needs was not published on its first or last day; the page names the maturities and dates that were actually missing.
 
 ## 6. Historical tools
 **Replay** adds cumulative changes since the start date to today's curve; holdings do not age.
@@ -61,6 +62,11 @@ Holdings are dollar amounts, so DV01, income and scenario loss are linear and th
 
 ## 9. Forward rates
 Month-end continuously compounded forwards f(h, h+n) against the zero rate observed 12h months later. Newey-West standard errors use 12h − 1 lags. Mincer-Zarnowitz regression with a joint Wald test; Diebold-Mariano on squared errors against no change; an expanding-window regression that uses only outcomes known at each date.
+
+## Model versions
+The version is written in every exported file and report. It rises when a method changes a number.
+- **1.1.0** (31 December 2026): the optimizer measures DV01 and duration with a parallel ±1 bp repricing and key-rate DV01 with 0.1 bp bumps, as the Portfolio Lab does. Before, it added up ten single-maturity ±1 bp bumps, which could differ in the fourth decimal.
+- **1.0.0**: first public version.
 
 ## References
 - Diebold, F. and Mariano, R. (1995). Comparing Predictive Accuracy. *Journal of Business & Economic Statistics* 13(3).

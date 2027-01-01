@@ -1,11 +1,13 @@
 "use client";
 import katex from "katex";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TERMS } from "@/lib/glossary";
-import { useApp } from "@/lib/store";
 import { useEngine } from "@/lib/engine";
+import { AboutPage, type About } from "@/lib/exports";
+import { PAGE, pageAt } from "@/lib/long";
+import { useApp } from "@/lib/store";
 
 export const Tex = ({ children, block }: { children: string; block?: boolean }) => (
   <span dangerouslySetInnerHTML={{ __html: katex.renderToString(children, { displayMode: block, throwOnError: false }) }} />
@@ -17,15 +19,18 @@ export function ViewBar({ adds }: { adds: string }) {
   return <div className={`flex flex-wrap items-center justify-between gap-2 rounded border px-3.5 py-2 text-[13px] ${adv ? "border-accent/40 bg-tint" : "border-line bg-sunken"}`}><span>{adv ? <><b className="font-semibold">Advanced view.</b> Includes {adds}.</> : <><b className="font-semibold">Standard view.</b> Advanced adds {adds}.</>}</span><Btn small onClick={() => setMode(adv ? "standard" : "advanced")}>{adv ? "Back to Standard" : "Show Advanced"}</Btn></div>;
 }
 
-export function Page({ title, intro, actions, adds, children }: { title: string; intro: ReactNode; actions?: ReactNode; adds?: string; children: ReactNode }) {
+/** Every tool reads in the same order: the question, the answer, why, and what would change it. `about` goes into the page's CSV files. */
+export function Page({ title, ask, intro, actions, adds, about, children }: { title: string; ask?: ReactNode; intro?: ReactNode; actions?: ReactNode; adds?: string; about?: About; children: ReactNode }) {
   return (
+    <AboutPage.Provider value={about ?? {}}>
     <div className="mx-auto max-w-[1400px] px-4 py-5 lg:px-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-xl font-semibold tracking-tight">{title}</h1><p className="mt-0.5 max-w-[75ch] text-mute">{intro}</p></div>
+        <div><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{ask && <p className="mt-0.5 max-w-[75ch] text-[15px]">{ask}</p>}{intro && <p className="mt-0.5 max-w-[75ch] text-mute">{intro}</p>}</div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
       <div className="space-y-4">{adds && <ViewBar adds={adds} />}{children}</div>
     </div>
+    </AboutPage.Provider>
   );
 }
 
@@ -117,30 +122,72 @@ export const Stat = ({ label, value, sub, term, cls = "" }: { label: string; val
 );
 export const Stats = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px overflow-hidden rounded border border-line bg-surface">{children}</div>;
 
-export const Note = ({ children, kind = "info" }: { children: ReactNode; kind?: "info" | "warn" | "error" }) => (
+export const Note = ({ children, kind = "info", lead = "Could not calculate: " }: { children: ReactNode; kind?: "info" | "warn" | "error"; lead?: string }) => (
   <div role={kind === "error" ? "alert" : undefined} className={`rounded border px-3.5 py-2.5 text-[13px] ${kind === "info" ? "border-line bg-sunken" : kind === "warn" ? "border-warn/40 bg-warnbg" : "border-neg/50 bg-surface"}`}>
-    {kind !== "info" && <strong className={kind === "warn" ? "text-warn" : "text-neg"}>{kind === "warn" ? "Note: " : "Could not calculate: "}</strong>}{children}
+    {kind !== "info" && <strong className={kind === "warn" ? "text-warn" : "text-neg"}>{kind === "warn" ? "Note: " : lead}</strong>}{children}
   </div>
 );
-/** A plain-language finding built from calculated values. */
+/** The page's answer in a sentence or two, built from calculated values, before any detail. */
+export const Answer = ({ children }: { children: ReactNode }) => (
+  <section aria-label="Answer" className="rounded border border-accent/40 bg-surface px-4 py-3"><p className="text-xs font-semibold text-accent">Answer</p><div className="mt-0.5 max-w-[80ch] text-[17px] leading-relaxed">{children}</div></section>
+);
+/** Heading for the "why" and "what if" parts of a page. */
+export const Section = ({ title, sub }: { title: string; sub?: ReactNode }) => <div className="pt-2"><h2 className="text-[16px] font-semibold tracking-tight">{title}</h2>{sub && <p className="max-w-[80ch] text-[13px] text-mute">{sub}</p>}</div>;
+/** A supporting finding built from calculated values. */
 export const Finding = ({ children }: { children: ReactNode }) => <p className="max-w-[80ch] text-[15px] leading-relaxed">{children}</p>;
 export const Badge = ({ children, kind = "mute" }: { children: ReactNode; kind?: "mute" | "ok" | "bad" | "warn" }) => (
   <span className={`inline-flex items-center rounded-sm border px-1.5 py-px font-sans text-[11px] font-medium whitespace-nowrap ${{ mute: "border-line2 text-mute", ok: "border-pos/50 text-pos", bad: "border-neg/50 text-neg", warn: "border-warn/50 text-warn" }[kind]}`}>{children}</span>
 );
 export const Pass = ({ ok }: { ok: boolean }) => <Badge kind={ok ? "ok" : "bad"}>{ok ? "✓ Pass" : "✕ Fail"}</Badge>;
 
+/** What the visitor is waiting for, in words. */
+function useProgress(what: string) {
+  const { got, total, starting, wait } = useEngine();
+  return !wait ? `${what}…` : starting ? "Starting the calculator, a few more seconds…" : total ? `Getting the calculator ready (${Math.min(99, Math.round((got / total) * 100))}% of ${Math.round(total / 1e6)} MB)…` : `${what}…`;
+}
+const Spin = () => <span aria-hidden className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-line2 border-t-accent" />;
+
+/** Covers results that no longer match what is entered: unreadable, not clickable and not exportable until the new ones replace them all at once. */
+export function Results({ busy, other, what = "Updating the results", className = "space-y-4", children }: { busy: boolean; other?: boolean; what?: string; className?: string; children: ReactNode }) {
+  const text = useProgress(what);
+  return (
+    <div className="relative">
+      {busy && <div role="status" data-wait={other ? "portfolio" : "settings"} className="pointer-events-none sticky top-28 z-20 flex h-0 justify-center"><span className="mt-4 inline-flex h-fit items-center gap-2 rounded border border-line2 bg-surface px-3 py-2 text-[13px] shadow-lg"><Spin />{text}</span></div>}
+      <div inert={busy} aria-busy={busy} data-stale={busy ? (other ? "portfolio" : "settings") : undefined} className={className}>{children}</div>
+    </div>
+  );
+}
 export function Status({ loading, error, retry, what = "Calculating" }: { loading: boolean; error?: string; retry?: () => void; what?: string }) {
-  const { got, total } = useEngine();
+  const text = useProgress(what);
   if (error) return <Note kind="error">{error}{retry && <> <button className="text-accent underline" onClick={retry}>Try again</button></>}</Note>;
-  return loading ? <div role="status" className="flex items-center gap-2 text-[13px] text-mute"><span className="size-3.5 animate-spin rounded-full border-2 border-line2 border-t-accent" />{total ? `Getting the calculator ready (${Math.min(99, Math.round((got / total) * 100))}% of ${Math.round(total / 1e6)} MB)…` : `${what}…`}</div> : null;
+  return loading ? <div role="status" className="flex items-center gap-2 text-[13px] text-mute"><Spin />{text}</div> : null;
 }
 export const Table = ({ head, rows, foot }: { head: ReactNode[]; rows: ReactNode[][]; foot?: ReactNode[] }) => (
   <div className="overflow-x-auto"><table className="t"><thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
     {foot && <tfoot><tr className="font-semibold">{foot.map((c, j) => <td key={j}>{c}</td>)}</tr></tfoot>}</table></div>
 );
+/** Moves through a long list, or nothing when it fits on one page. */
+export const Pager = ({ page, total, what, onPage }: { page: number; total: number; what: string; onPage: (p: number) => void }) => total <= PAGE ? null : (
+  <nav aria-label={`Pages of ${what}`} className="flex items-center gap-2 text-xs text-mute"><span aria-live="polite">{page * PAGE + 1} to {Math.min(total, (page + 1) * PAGE)} of {total}</span><Btn small disabled={!page} onClick={() => onPage(page - 1)}>Previous</Btn><Btn small disabled={(page + 1) * PAGE >= total} onClick={() => onPage(page + 1)}>Next</Btn></nav>
+);
+/** Brings something into view if it is not fully on screen. The header stays on top of the page, hence the margin. */
+export const show = (el: HTMLElement | null, whole = true) => { const b = el?.getBoundingClientRect(); if (b && (b.top < 60 || (whole && b.bottom > innerHeight))) el!.scrollIntoView({ block: "start" }); };
+/** Shows its content to the visitor when `on` changes, for something opened by a button further down the page. */
+export function Seen({ on, children }: { on: unknown; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (on) show(ref.current); }, [on]);
+  return <div ref={ref} className="scroll-mt-20">{children}</div>;
+}
+/** A table with a row for each security. Only the rows on the current page are built. */
+export function LongTable<T>({ list, row, what, head, foot }: { list: T[]; row: (x: T) => ReactNode[]; what: string; head: ReactNode[]; foot?: ReactNode[] }) {
+  const [p, set] = useState(0), ref = useRef<HTMLDivElement>(null), page = pageAt(p, list.length);
+  return <div ref={ref} className="scroll-mt-20"><Table head={head} foot={foot} rows={list.slice(page * PAGE, (page + 1) * PAGE).map(row)} />{list.length > PAGE && <div className="flex justify-end px-4 py-2.5"><Pager page={page} total={list.length} what={what} onPage={(n) => { show(ref.current, false); set(n); }} /></div>}</div>;
+}
 /** Expandable calculation trace: inputs, formula, substituted values, result, assumptions. */
 export function How({ children, title = "How was this calculated?" }: { children: ReactNode; title?: string }) {
   return <details className="rounded border border-line bg-surface"><summary className="px-4 py-2.5 text-[13px] font-medium text-accent">{title}</summary><div className="space-y-2 border-t border-line px-4 py-3 text-[13px]">{children}</div></details>;
 }
+/** True on phone-sized screens, where wide tables become cards. */
+export const useNarrow = () => useSyncExternalStore((f) => { const m = matchMedia("(max-width: 639px)"); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, () => matchMedia("(max-width: 639px)").matches, () => false);
 export const useAdv = () => useApp((s) => s.mode) === "advanced";
 export const Adv = ({ children }: { children: ReactNode }) => (useApp((s) => s.mode) === "advanced" ? <>{children}</> : null);
