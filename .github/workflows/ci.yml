@@ -6,7 +6,7 @@ permissions: { contents: read }
 jobs:
   backend:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { group: ["test_pricing.py tests/test_curves_data.py tests/test_risk.py", "test_stress.py tests/test_consistency.py", "test_api.py tests/test_fed.py"] } }
+    strategy: { fail-fast: false, matrix: { group: ["test_pricing.py tests/test_curves_data.py tests/test_risk.py", "test_stress.py tests/test_consistency.py", "test_api.py tests/test_fed.py tests/test_hedging.py"] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

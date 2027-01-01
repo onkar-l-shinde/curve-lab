@@ -92,7 +92,7 @@ $10,000 face, 4% semiannual coupon, 10 years: $10,858.43 at 3%, $10,000.00 at 4%
 | Pricing, curves and data, portfolio risk, Fed data | 57 | Pass |
 | Reverse stress and API | 19 | Pass |
 | Consistency between pages, reports and explanations | 15 | Pass |
-| Hedging and optimization | 78 | Pass |
+| Hedging and optimization | 79 | Pass |
 | Frontend (import rules, repeated securities, limits, long lists, formatting, file descriptions, loss to test, constraints and result explanations) | 56 | Pass |
 | Browser, Microsoft Edge | 63, and 6 more on the hosted copy | Pass |
 | Browser, Firefox | 63 | Pass |

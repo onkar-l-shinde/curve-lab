@@ -163,7 +163,7 @@ def optimise(st, book: Book, objective: str, target_duration=None, max_dv01=None
                     u = v.copy()
                     u[free] += np.linalg.lstsq(A[:, free], b - A @ v, rcond=None)[0]
                     if (u >= 0).all() and (u <= top).all() and np.abs(A @ u - b).max() < 1e-10:
-                        return u * total
+                        return np.where(u < 1e-12, 0, u) * total  # the last bit of a sum is not a position
         return v * total
 
     chol = None if S is None else np.linalg.cholesky(S)

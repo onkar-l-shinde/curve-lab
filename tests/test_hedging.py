@@ -186,6 +186,15 @@ def test_no_purchases_of_nothing():
         assert r["after"]["duration"] == pytest.approx(6, abs=1e-9) and r["after"]["income"] >= income - 1e-6
 
 
+def test_keeping_everything_leaves_no_trace_of_cash():
+    """When nothing can be improved, the last bit of a floating-point sum must not show up as a cash position. Whether it did depended on the computer."""
+    for k in range(40):
+        h = [bond(f"R{i}", 2 + i, 9, 1000 * (k + 1) + 137.31 * i * (k + 3)) for i in range(2 + k % 5)]  # coupons above every new Treasury's
+        r = run(h, "min_dv01_income")
+        sound(r)
+        assert [x["kind"] for x in r["rows"]] == ["held"] * len(h) and r["after"]["cash"] == 0, k
+
+
 def test_single_bond():
     rich = run([bond("RICH", 9, 9)], "min_dv01_income")  # pays more than any new Treasury: nothing can be changed
     sound(rich)
