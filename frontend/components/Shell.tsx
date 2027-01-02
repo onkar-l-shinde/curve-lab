@@ -125,7 +125,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <main id="main" className="min-w-0 flex-1">{children}</main>
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line px-4 py-4 text-xs text-mute lg:px-6">
             <p className="max-w-[80ch]">Educational analytics based on end-of-day government data. Not investment advice. {BROWSER ? "Calculations run in your browser. Your portfolio is not sent anywhere." : "Portfolios are sent to the server only to be calculated and are not stored there."}</p>
-            <Btn small onClick={() => { app.wipe(); }}>Delete my data</Btn>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><a className="text-accent underline" href="https://github.com/onkar-l-shinde/curve-lab" target="_blank" rel="noreferrer">View the code on GitHub</a><Btn small onClick={() => { app.wipe(); }}>Delete my data</Btn></div>
           </footer>
         </div>
       </div>

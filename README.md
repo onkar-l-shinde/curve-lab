@@ -69,6 +69,10 @@ End-of-day data, Treasury rate risk only, instant shocks, no liquidity or tax ef
 
 Actual auctioned securities from Fiscal Data, TIPS, Treasury futures hedging with cheapest-to-deliver, and regime-dependent covariance.
 
+## Licence
+
+The code is under the [MIT Licence](LICENSE). Data and third-party libraries keep their own terms; see [DATA_SOURCES.md](DATA_SOURCES.md) for the data.
+
 ## How it was made
 
 Built with AI assistance.

@@ -152,6 +152,7 @@ def mobile(phone, path):
     phone.get_by_label("Save this portfolio in this browser").check()
     phone.goto(f"/{path}/" if path else "/")
     phone.get_by_role("heading", level=1).wait_for()
+    assert phone.get_by_role("contentinfo").get_by_role("link", name="View the code on GitHub").get_attribute("href") == "https://github.com/onkar-l-shinde/curve-lab"
     phone.wait_for_load_state("networkidle")
     phone.wait_for_timeout(300)
     assert phone.evaluate("document.documentElement.scrollWidth - innerWidth") <= 1, "page scrolls sideways"
